@@ -29,7 +29,6 @@ const PartCodeConversion = () => {
     in: [],
     out: {},
   });
-  // const [remarks, setRemarks] = useState();
   const [editingComponent, setEditingComponent] = useState(false);
   const [componentStock, setComponentStock] = useState("--");
   const [componentRates, setComponentRates] = useState({});
@@ -54,11 +53,6 @@ const PartCodeConversion = () => {
 
   const getComponentOption = async (search) => {
     try {
-      // setLoading("select");
-      // const response = await imsAxios.post(
-      //   "/backend/getComponentByNameAndNo",
-      //   payload
-      // );
       const response = await executeFun(
         () => getComponentOptions(search),
         "select",
@@ -82,7 +76,7 @@ const PartCodeConversion = () => {
         setAsyncOptions([]);
       }
     } catch (error) {
-      showToast(error.message || "Something went wrong", "error");
+      showToast(error?.message || "Server Error", "error");
     } finally {
       setLoading(false);
     }
@@ -97,13 +91,11 @@ const PartCodeConversion = () => {
         "/conversion/conversion_locations",
         payload,
       );
-    
-
-      
+      const { data } = response;
       if (response?.success) {
         let arr = [];
 
-        arr = response?.data.map((d) => {
+        arr = data.map((d) => {
           return { text: d.text, value: d.id };
         });
         setAsyncOptions(arr);
@@ -111,7 +103,7 @@ const PartCodeConversion = () => {
         setAsyncOptions([]);
       }
     } catch (error) {
-      showToast(error.message || "Something went wrong", "error");
+      showToast(error?.message || "Server Error", "error");
     } finally {
       setLoading(false);
     }
@@ -123,17 +115,16 @@ const PartCodeConversion = () => {
         component,
         location,
       });
-  
+      const { data } = response;
     
         if (response?.success) {
-              const { data } = response;
           setComponentStock(`${data.closingStock} ${data.uom ?? ""}`);
         } else {
           showToast(response.message, "error");
         }
     
     } catch (error) {
-      showToast(error.message || "Something went wrong", "error");
+      showToast(error?.message || "Server Error", "error");
     } finally {
       setLoading(false);
     }
@@ -292,7 +283,7 @@ const PartCodeConversion = () => {
         component_in: addedComponents.in.map((row) => row.component.value),
         qty_in: addedComponents.in.map((row) => row.qty),
         loc_in: addedComponents.in.map((row) => row.location.value),
-           rate: addedComponents.in.map(
+        rate: addedComponents.in.map(
           (row) => componentRates[row.component.value] ?? 0,
         ),
       },
@@ -300,7 +291,7 @@ const PartCodeConversion = () => {
         component_out: addedComponents.out.component.value,
         qty_out: addedComponents.out.qty,
         loc_out: addedComponents.out.location.value,
-         rate: [componentRates[addedComponents.in[0].component.value] ?? 0],
+        rate: [componentRates[addedComponents.in[0].component.value] ?? 0],
       },
     };
     Modal.confirm({
@@ -619,8 +610,8 @@ const PartCodeConversion = () => {
                         paddingBottom: 20,
                       }}
                     >
-                      {addedComponents.in.map((component,idx) => (
-                        <Col span={24} key={component.id || idx}>
+                      {addedComponents.in.map((component, index) => (
+                        <Col span={24} key={index}>
                           <Row align="middle">
                             <Col xl={4} xxl={2}>
                               {!editingComponent && (
