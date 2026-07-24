@@ -50,8 +50,6 @@ import { downloadCSVCustomColumns } from "../../../../Components/exportToCSV.jsx
 import MyDataTable from "../../../../Components/MyDataTable.jsx";
 import FileUpload from "../../../../Components/FileUpload";
 
-const INR_CURRENCY_ID = "364907247";
-
 const defaultValues = {
   vendorType: "v01",
   vendorName: "",
@@ -62,14 +60,12 @@ const defaultValues = {
   companybranch: "BRALWR36",
   projectID: "",
   costCenter: "",
-  currency: INR_CURRENCY_ID,
-  exchangeRate: 1,
   components: [
     {
       gstType: "L",
       location: "",
       autoConsumption: 0,
-      currency: INR_CURRENCY_ID,
+      currency: "364907247",
       exchangeRate: 1,
     },
   ],
@@ -140,14 +136,6 @@ export default function MaterialInWithoutPO() {
   // console.log("fileComponents", fileComponents);
   const handleSubmit = async () => {
     const values = await form.validateFields();
-    const currency = values.currency;
-    const exchangeRate = parseFloat(form.getFieldValue("exchangeRate"));
-    if (currency !== INR_CURRENCY_ID && (isNaN(exchangeRate) || exchangeRate <= 1)) {
-      return Modal.error({
-        title: "Invalid Exchange Rate",
-        content: "Exchange rate must be greater than 1 for foreign currency.",
-      });
-    }
     Modal.confirm({
       title: "Create MIN",
       content: "Are you sure you want to create this MIN?",
@@ -418,56 +406,14 @@ export default function MaterialInWithoutPO() {
     // setShowResetConfirm(false);
     // form.setFieldsValue(obj);
   };
-  const syncComponentsCurrency = (currency, exchangeRate) => {
-    const components = form.getFieldValue("components") || [];
-    form.setFieldValue(
-      "components",
-      components.map((row) => ({
-        ...row,
-        currency,
-        exchangeRate,
-      })),
-    );
-  };
-
-  const handleCurrencyChange = (value) => {
-    if (value === INR_CURRENCY_ID) {
-      form.setFieldValue("exchangeRate", 1);
-      syncComponentsCurrency(value, 1);
-      return;
-    }
-
-    syncComponentsCurrency(value, form.getFieldValue("exchangeRate") || 1);
-
-    const components = form.getFieldValue("components") || [];
-    const totalForeignPrice = components.reduce(
-      (sum, row) => sum + getInt(row.qty) * getInt(row.rate),
-      0,
-    );
-    const symbol = currencies.find((cur) => cur.value == value)?.text;
-
-    setShowCurrenncy({
-      currency: value,
-      price: totalForeignPrice,
-      exchange_rate: form.getFieldValue("exchangeRate") || 1,
-      symbol,
-      onExchangeSubmit: (rate) => {
-        form.setFieldValue("exchangeRate", rate);
-        syncComponentsCurrency(value, rate);
-      },
-    });
-  };
-
   const materialResetFunction = () => {
     form.setFieldsValue({
-      currency: INR_CURRENCY_ID,
-      exchangeRate: 1,
       components: [
         {
           gstType: "L",
           location: "",
           autoConsumption: 0,
-          currency: INR_CURRENCY_ID,
+          currency: "364907247",
           exchangeRate: 1,
         },
       ],
@@ -496,7 +442,7 @@ export default function MaterialInWithoutPO() {
     );
     form.setFieldValue(
       ["components", rowId, "foreignValue"],
-      currency === "364907247" ? 0 : foreignValue,
+      currency === "364907247" ? 0 : foreignValue
     );
   };
 
@@ -579,6 +525,8 @@ export default function MaterialInWithoutPO() {
     handleFetchPreviousRate,
     compareRates,
     form,
+    currencies,
+    setShowCurrenncy,
   }) => [
     {
       headerName: "Part Component",
@@ -652,7 +600,7 @@ export default function MaterialInWithoutPO() {
       ],
       field: (row, index) => (
         <Input
-          type="number"
+        type="number"
           onChange={(e) => compareRates(e.target.value, index)}
           addonAfter={
             <div style={{ width: 50 }}>
@@ -666,14 +614,14 @@ export default function MaterialInWithoutPO() {
                           price: row.value,
                           exchangeRate: row.exchangeRate,
                           symbol: currencies.filter(
-                            (cur) => cur.value == value,
+                            (cur) => cur.value == value
                           )[0].text,
                           rowId: index,
                           form: form,
                         })
                       : form.setFieldValue(
                           ["components", index, "exchangeRate"],
-                          1,
+                          1
                         );
                   }}
                 />
@@ -682,7 +630,7 @@ export default function MaterialInWithoutPO() {
           }
         />
       ),
-      width: 120,
+      width: 200,
     },
 
     {
@@ -766,17 +714,12 @@ export default function MaterialInWithoutPO() {
     setOpen(false);
     // setSelectedRows(previewRows);
     // setRows(previewRows);
-    const currency = form.getFieldValue("currency") || INR_CURRENCY_ID;
-    const exchangeRate = form.getFieldValue("exchangeRate") || 1;
-
     let arr = previewRows.map((r) => {
       return {
         ...r,
         mfgCode: r.Manualmfgcode,
         hsnCode: r.hsn,
         autoConsumption: r.Autoconsump == "1" ? "Yes" : "No",
-        currency,
-        exchangeRate,
       };
     });
 
@@ -1196,14 +1139,6 @@ export default function MaterialInWithoutPO() {
                       </Form.Item>
                     </Col>
                     <Col span={12}>
-                      <Form.Item label="Currency" name="currency">
-                        <MySelect
-                          options={currencies}
-                          onChange={handleCurrencyChange}
-                        />
-                      </Form.Item>
-                    </Col>
-                    <Col span={12}>
                       <Form.Item label="Invoice Date" name="invoiceDate">
                         <SingleDatePicker
                           setDate={(value) => {
@@ -1363,43 +1298,43 @@ export default function MaterialInWithoutPO() {
                   display: "flex",
                 }}
               >
-                <div style={{ flex: 1, minWidth: 0, height: "100%" }}>
-                  {pageLoading && <Loading />}
-                  <FormTable2
-                    form={form}
-                    addableRow={true}
-                    removableRows={true}
-                    reverse={true}
-                    newRow={defaultValues.components[0]}
-                    listName="components"
-                    nonRemovableColumns={1}
-                    watchKeys={[
-                      "rate",
-                      "qty",
-                      "component",
-                      "gstRate",
-                      "gstType",
-                      "exchangeRate",
-                      "currency",
-                      "mfg",
-                    ]}
-                    calculation={calculation}
-                    columns={columns({
-                      handleFetchComponentOptions,
-                      loading,
-                      asyncOptions,
-                      setAsyncOptions,
-                      locationOptions,
-                      autoConsumptionOptions,
-                      handleFetchComponentDetails,
-                      handleFetchPreviousRate,
-                      compareRates,
-                      form,
-                      currencies,
-                      setShowCurrenncy,
-                    })}
-                  />
-                </div>
+              <div style={{ flex: 1, minWidth: 0, height: "100%" }}>
+                {pageLoading && <Loading />}
+                <FormTable2
+                  form={form}
+                  addableRow={true}
+                  removableRows={true}
+                  reverse={true}
+                  newRow={defaultValues.components[0]}
+                  listName="components"
+                  nonRemovableColumns={1}
+                  watchKeys={[
+                    "rate",
+                    "qty",
+                    "component",
+                    "gstRate",
+                    "gstType",
+                    "exchangeRate",
+                    "currency",
+                    "mfg",
+                  ]}
+                  calculation={calculation}
+                  columns={columns({
+                    handleFetchComponentOptions,
+                    loading,
+                    asyncOptions,
+                    setAsyncOptions,
+                    locationOptions,
+                    autoConsumptionOptions,
+                    handleFetchComponentDetails,
+                    handleFetchPreviousRate,
+                    compareRates,
+                    form,
+                    currencies,
+                    setShowCurrenncy,
+                  })}
+                />
+              </div>
               </div>
             </Col>
             <Modal
