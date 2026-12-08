@@ -1311,6 +1311,13 @@
                     "icon": "SwapHorizIcon",
                     "path": "/material-transfer/rm-to-rm/view-transaction",
                     "isShown": true
+                  },
+                  {
+                    "key": "B3612",
+                    "label": "Transfer Challan",
+                    "icon": "SwapHorizIcon",
+                    "path": "/material-transfer/rm-to-rm/challan",
+                    "isShown": true
                   }
                 ]
               },
@@ -1944,6 +1951,13 @@
                     "label": "View Transaction",
                     "icon": "SwapHorizIcon",
                     "path": "/location-movement/sf-to-sf/view",
+                    "isShown": true
+                  },
+                  {
+                    "key": "C1412",
+                    "label": "Transfer Challan",
+                    "icon": "SwapHorizIcon",
+                    "path": "/location-movement/sf-to-sf/challan",
                     "isShown": true
                   }
                 ]

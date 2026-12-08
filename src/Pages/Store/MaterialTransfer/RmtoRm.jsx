@@ -187,7 +187,7 @@ function RmtoRm() {
 
       const response = await imsAxios.post("/godown/transferRM2RM", {
         comment: comments,
-        fromlocation: allData.locationFrom,
+        fromlocation: rows.map(() => allData.locationFrom),
         component: components,
         tolocation: tolocations,
         qty: qtys,
