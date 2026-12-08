@@ -11,14 +11,10 @@ const initialValues = {
   price: STATUS.price[0],
 };
 
-const OTHER_PROJECT = "__other__";
-
-
 export default function AddItemModal({ open, onClose, onDone }) {
   const [form] = Form.useForm();
   const { showToast } = useToast();
   const [loading, setLoading] = useState(false);
-  const isOtherProject = Form.useWatch("project", form) === OTHER_PROJECT;
 
   const finish = async (values) => {
     values.project = values.project?.trim() || "";
@@ -53,14 +49,6 @@ export default function AddItemModal({ open, onClose, onDone }) {
             <Form.Item name="project" label="Project">
               <Input maxLength={200} placeholder="Enter project" />
             </Form.Item>
-            {isOtherProject && (
-              <Form.Item
-                name="projectOther"
-                rules={[{ required: true, whitespace: true, message: "Please enter project" }]}
-              >
-                <Input placeholder="Enter project manually" />
-              </Form.Item>
-            )}
           </Col>
           <Col span={8}>
             <Form.Item name="sku" label="SKU">

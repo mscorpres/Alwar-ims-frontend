@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import NavFooter from "../../../../Components/NavFooter";
 import { useToast } from "../../../../hooks/useToast.js";
 import {
@@ -20,8 +20,8 @@ import Loading from "../../../../Components/Loading";
 
 import MySelect from "../../../../Components/MySelect";
 import MyAsyncSelect from "../../../../Components/MyAsyncSelect";
-import Field from "../../../../Components/Field";
 import CurrenceModal from "../../../../Components/CurrenceModal";
+import Field from "../../../../Components/Field";
 import AddVendorSideBar from "../../../PurchaseOrder/CreatePO/AddVendorSideBar";
 import AddBranch from "../../../Master/Vendor/model/AddBranch";
 import SuccessPage from "../SuccessPage";
@@ -51,6 +51,19 @@ import { downloadCSVCustomColumns } from "../../../../Components/exportToCSV.jsx
 import MyDataTable from "../../../../Components/MyDataTable.jsx";
 import FileUpload from "../../../../Components/FileUpload";
 
+const INR_CURRENCY_ID = "364907247";
+
+const COMPONENT_WATCH_KEYS = [
+  "rate",
+  "qty",
+  "component",
+  "gstRate",
+  "gstType",
+  "exchangeRate",
+  "currency",
+  "mfg",
+];
+
 const defaultValues = {
   vendorType: "v01",
   vendorName: "",
@@ -61,6 +74,7 @@ const defaultValues = {
   companybranch: "BRALWR36",
   projectID: "",
   costCenter: "",
+  currency: INR_CURRENCY_ID,
   components: [
     {
       gstType: "L",
@@ -84,7 +98,6 @@ const vendorDetailsOptions = [
 
 export default function MaterialInWithoutPO() {
   const { showToast } = useToast();
-  const [showCurrency, setShowCurrenncy] = useState(null);
   const [showAddVendorModal, setShowAddVendorModal] = useState(false);
   const [showBranchModal, setShowBranchModal] = useState(null);
   const [autoConsumptionOptions, setAutoConsumptionOption] = useState([]);
@@ -118,6 +131,53 @@ export default function MaterialInWithoutPO() {
   const vendor = Form.useWatch("vendorName", form);
   const vendorBranch = Form.useWatch("vendorBranch", form);
   const vendorType = Form.useWatch("vendorType", form);
+  const [showCurrency, setShowCurrenncy] = useState(null);
+
+  // Keep new / reset / excel rows on the currency chosen in the left panel
+  // (same exchange rate as the existing rows).
+  const applyCurrencyToRows = (rows) => {
+    const currency = form.getFieldValue("currency") || INR_CURRENCY_ID;
+    const exchangeRate =
+      currency === INR_CURRENCY_ID
+        ? 1
+        : form.getFieldValue(["components", 0, "exchangeRate"]) || 1;
+    return (rows || []).map((row) => ({ ...row, currency, exchangeRate }));
+  };
+
+  // Same as reference: picking a currency in the left panel updates all rows,
+  // and for a foreign currency opens the exchange-rate popup.
+  const handleCurrencyChange = (value) => {
+    const currentComponents = form.getFieldValue("components") || [];
+    if (value === INR_CURRENCY_ID) {
+      form.setFieldValue(
+        "components",
+        currentComponents.map((comp) => ({
+          ...comp,
+          currency: value,
+          exchangeRate: 1,
+        })),
+      );
+      return;
+    }
+    form.setFieldValue(
+      "components",
+      currentComponents.map((comp) => ({ ...comp, currency: value })),
+    );
+    const selectedCurrency = currencies.find((cur) => cur.value == value);
+    if (selectedCurrency) {
+      const totalPrice = currentComponents.reduce(
+        (sum, comp) => sum + getInt(comp?.qty) * getInt(comp?.rate),
+        0,
+      );
+      setShowCurrenncy({
+        currency: value,
+        price: totalPrice || 0,
+        exchangeRate: currentComponents[0]?.exchangeRate || 1,
+        symbol: selectedCurrency.text,
+        form: form,
+      });
+    }
+  };
   const [uploadedFileCount, setUploadedFileCount] = useState(0);
   const [uplaodForm] = Form.useForm();
   const tableContainerRef = useRef(null);
@@ -166,6 +226,15 @@ export default function MaterialInWithoutPO() {
     }
     if (hasIncompleteComponentRow(values?.components)) {
       setIsValid(true);
+      return;
+    }
+    if (
+      (values?.components || []).some(
+        (row) =>
+          row?.currency !== INR_CURRENCY_ID && !(Number(row?.exchangeRate) > 0),
+      )
+    ) {
+      showToast("Please enter a valid exchange rate", "error");
       return;
     }
     setIsValid(false);
@@ -465,43 +534,48 @@ export default function MaterialInWithoutPO() {
   };
   const materialResetFunction = () => {
     form.setFieldsValue({
-      components: [
+      components: applyCurrencyToRows([
         {
           gstType: "L",
           location: "",
           autoConsumption: 0,
-          currency: "364907247",
-          exchangeRate: 1,
         },
-      ],
+      ]),
     });
     setShowResetConfirm(false);
   };
-  const calculation = (rowId, obj) => {
-    const { gstRate, gstType, qty, rate, exchangeRate, currency } = obj;
-    const inrValue = getInt(qty) * getInt(rate) * getInt(exchangeRate ?? 1);
-    const foreignValue = getInt(qty) * getInt(rate);
+  const calculation = useCallback(
+    (rowId, obj) => {
+      const { gstRate, gstType, qty, rate, exchangeRate, currency } = obj;
+      const inrValue = getInt(qty) * getInt(rate) * getInt(exchangeRate ?? 1);
+      const foreignValue = getInt(qty) * getInt(rate);
 
-    let finalGstRate = gstType === "L" ? getInt(gstRate) / 2 : getInt(gstRate);
-    let gst = getInt((inrValue * finalGstRate) / 100);
-    form.setFieldValue(["components", rowId, "value"], getInt(inrValue));
-    form.setFieldValue(
-      ["components", rowId, "cgst"],
-      gstType === "L" ? gst : 0,
-    );
-    form.setFieldValue(
-      ["components", rowId, "sgst"],
-      gstType === "L" ? gst : 0,
-    );
-    form.setFieldValue(
-      ["components", rowId, "igst"],
-      gstType === "L" ? 0 : gst,
-    );
-    form.setFieldValue(
-      ["components", rowId, "foreignValue"],
-      currency === "364907247" ? 0 : foreignValue,
-    );
-  };
+      let finalGstRate =
+        gstType === "L" ? getInt(gstRate) / 2 : getInt(gstRate);
+      let gst = getInt((inrValue * finalGstRate) / 100);
+      const next = {
+        value: getInt(inrValue),
+        cgst: gstType === "L" ? gst : 0,
+        sgst: gstType === "L" ? gst : 0,
+        igst: gstType === "L" ? 0 : gst,
+        foreignValue: currency === INR_CURRENCY_ID ? 0 : foreignValue,
+      };
+      // Write only what changed, in one store update (avoids re-render storms
+      // with large tables, e.g. 150 rows from Excel).
+      const current = form.getFieldValue(["components", rowId]) || {};
+      const changed = Object.keys(next).filter(
+        (key) => current[key] !== next[key],
+      );
+      if (!changed.length) return;
+      form.setFields(
+        changed.map((key) => ({
+          name: ["components", rowId, key],
+          value: next[key],
+        })),
+      );
+    },
+    [form],
+  );
 
   const successColumns = [
     {
@@ -583,7 +657,6 @@ export default function MaterialInWithoutPO() {
     compareRates,
     form,
     currencies,
-    setShowCurrenncy,
     isValid,
   }) => [
     {
@@ -680,30 +753,10 @@ export default function MaterialInWithoutPO() {
             onChange={(e) => compareRates(e.target.value, index)}
             addonAfter={
               <div style={{ width: 50 }}>
-                <Form.Item noStyle name={[index, "currency"]}>
-                  <MySelect
-                    options={currencies}
-                    showError={isValid}
-                    message="Currency is required"
-                    onChange={(value) => {
-                      value !== "364907247"
-                        ? setShowCurrenncy({
-                            currency: value,
-                            price: row.value,
-                            exchangeRate: row.exchangeRate,
-                            symbol: currencies.filter(
-                              (cur) => cur.value == value,
-                            )[0].text,
-                            rowId: index,
-                            form: form,
-                          })
-                        : form.setFieldValue(
-                            ["components", index, "exchangeRate"],
-                            1,
-                          );
-                    }}
-                  />
-                </Form.Item>
+                <Typography.Text>
+                  {currencies.find((cur) => cur.value == row?.currency)
+                    ?.text || "₹"}
+                </Typography.Text>
               </div>
             }
           />
@@ -810,7 +863,54 @@ export default function MaterialInWithoutPO() {
       field: () => <Input />,
       width: 250,
     },
+    // Hidden: keep per-row currency / exchange rate registered in the form
+    // so they are submitted to the backend.
+    {
+      headerName: "",
+      name: "currency",
+      field: () => <Input type="hidden" style={{ display: "none" }} />,
+      width: 0,
+      conditional: true,
+      condition: () => false,
+    },
+    {
+      headerName: "",
+      name: "exchangeRate",
+      field: () => <Input type="hidden" style={{ display: "none" }} />,
+      width: 0,
+      conditional: true,
+      condition: () => false,
+    },
   ];
+  // Stable column definitions so table rows are not all re-rendered on every
+  // keystroke; rebuilt only when something the cells depend on changes.
+  const isSelectLoading = loading("select");
+  const tableColumns = useMemo(
+    () =>
+      columns({
+        handleFetchComponentOptions,
+        loading,
+        asyncOptions,
+        setAsyncOptions,
+        locationOptions,
+        autoConsumptionOptions,
+        handleFetchComponentDetails,
+        handleFetchPreviousRate,
+        compareRates,
+        form,
+        currencies,
+        isValid,
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [
+      isSelectLoading,
+      asyncOptions,
+      locationOptions,
+      autoConsumptionOptions,
+      currencies,
+      isValid,
+    ],
+  );
   const closeDrawer = () => {
     setPreview(false);
     setOpen(false);
@@ -825,7 +925,7 @@ export default function MaterialInWithoutPO() {
       };
     });
 
-    form.setFieldValue("components", arr);
+    form.setFieldValue("components", applyCurrencyToRows(arr));
   };
   const normFile = (e) => {
     if (Array.isArray(e)) {
@@ -1197,7 +1297,7 @@ export default function MaterialInWithoutPO() {
                           labelInValue
                         />
                       </Form.Item>
-                    </Col>{" "}
+                    </Col>
                     {/* {vendorType === "j01" && (
                       <Col span={24}>
                         <Form.Item name="ewaybill" label="E-Way Bill Number">
@@ -1253,6 +1353,14 @@ export default function MaterialInWithoutPO() {
                     <Col span={12}>
                       <Form.Item label="Project Name" name="projectName">
                         <Input size="default" disabled />
+                      </Form.Item>
+                    </Col>
+                    <Col span={12}>
+                      <Form.Item label="Currency" name="currency">
+                        <MySelect
+                          options={currencies}
+                          onChange={handleCurrencyChange}
+                        />
                       </Form.Item>
                     </Col>
                     <Col span={24}>
@@ -1459,35 +1567,15 @@ export default function MaterialInWithoutPO() {
                     addableRow={true}
                     removableRows={true}
                     reverse={true}
-                    newRow={defaultValues.components[0]}
+                    newRow={
+                      applyCurrencyToRows([defaultValues.components[0]])[0]
+                    }
                     listName="components"
                     nonRemovableColumns={1}
-                    watchKeys={[
-                      "rate",
-                      "qty",
-                      "component",
-                      "gstRate",
-                      "gstType",
-                      "exchangeRate",
-                      "currency",
-                      "mfg",
-                    ]}
+                    optimized
+                    watchKeys={COMPONENT_WATCH_KEYS}
                     calculation={calculation}
-                    columns={columns({
-                      handleFetchComponentOptions,
-                      loading,
-                      asyncOptions,
-                      setAsyncOptions,
-                      locationOptions,
-                      autoConsumptionOptions,
-                      handleFetchComponentDetails,
-                      handleFetchPreviousRate,
-                      compareRates,
-                      form,
-                      currencies,
-                      setShowCurrenncy,
-                      isValid,
-                    })}
+                    columns={tableColumns}
                   />
                 </div>
               </div>
