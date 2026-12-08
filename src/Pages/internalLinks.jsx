@@ -508,6 +508,10 @@ const links = [
       routeName: "View Transaction",
       routePath: "/material-transfer/rm-to-rm/view-transaction",
     },
+    {
+      routeName: "Transfer Challan",
+      routePath: "/material-transfer/rm-to-rm/challan",
+    },
   ],
   [
     {
@@ -1049,6 +1053,10 @@ const links = [
     {
       routeName: "View Transactions",
       routePath: "/location-movement/sf-to-sf/view",
+    },
+    {
+      routeName: "Transfer Challan",
+      routePath: "/location-movement/sf-to-sf/challan",
     },
   ],
 
