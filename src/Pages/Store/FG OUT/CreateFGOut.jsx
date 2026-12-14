@@ -1,4 +1,4 @@
-import  { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { v4 } from "uuid";
 import { useToast } from "../../../hooks/useToast.js";
 import { Col, Row, Select, Input } from "antd";
@@ -20,6 +20,7 @@ const CreateFGOut = () => {
   const options = [
     { label: "Sale", value: "SL001" },
     { label: "Replacement", value: "REPL" },
+    { label: "Debit", value: "DEBT01" },
     { label: "Other", value: "OT001" },
   ];
   const [asyncOptions, setAsyncOptions] = useState([]);
@@ -115,7 +116,7 @@ const CreateFGOut = () => {
     }
   };
 
-const compInputHandler = async (name, id, value) => {
+  const compInputHandler = async (name, id, value) => {
     if (name == "product") {
       setAddRowData((product) =>
         product.map((h) => {
@@ -209,10 +210,7 @@ const compInputHandler = async (name, id, value) => {
   const hasIncompleteRow = (rows) =>
     (rows || []).some(
       (a) =>
-        !a?.product ||
-        !a?.quantity ||
-        Number(a?.quantity) <= 0 ||
-        !a?.location,
+        !a?.product || !a?.quantity || Number(a?.quantity) <= 0 || !a?.location,
     );
 
   const addFGOut = async (e) => {
@@ -357,7 +355,7 @@ const compInputHandler = async (name, id, value) => {
         <Input suffix={row?.uom} disabled value={row?.total} />
       ),
     },
-     {
+    {
       headerName: "Rate",
       field: "rate",
       width: 170,
@@ -459,7 +457,7 @@ const compInputHandler = async (name, id, value) => {
         </Col>
         <Col
           span={24}
-          style={{ height: "calc(100% - 50px)", overflowY: "auto", }}
+          style={{ height: "calc(100% - 50px)", overflowY: "auto" }}
         >
           <FormTable
             data={addRowData}
@@ -475,7 +473,6 @@ const compInputHandler = async (name, id, value) => {
           submitFunction={addFGOut}
           nextLabel="Submit"
           loading={loadingUpdate}
-          
         />
       </Row>
     </>
