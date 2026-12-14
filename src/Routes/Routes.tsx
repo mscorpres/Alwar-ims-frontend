@@ -400,6 +400,11 @@ const Routes = [
     path: "/transaction/approved-transaction",
     main: () => <PendingApproval />,
   },
+  {
+    path: "/transaction/approved-transaction/challan",
+    exact: true,
+    main: () => <RmTransferChallanList />,
+  },
   // {
   //   path: "/material-transaction",
   //   main: () => <MaterialTransaction />,
@@ -651,11 +656,6 @@ const Routes = [
     path: "/location-movement/sf-to-sf/view",
     exact: true,
     main: () => <MaterialTransferReport type="sftosf" />,
-  },
-  {
-    path: "/location-movement/sf-to-sf/challan",
-    exact: true,
-    main: () => <RmTransferChallanList />,
   },
 
   {

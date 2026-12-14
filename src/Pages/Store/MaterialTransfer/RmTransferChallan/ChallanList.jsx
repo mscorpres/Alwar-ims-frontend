@@ -53,6 +53,7 @@ export default function RmTransferChallanList() {
       width: 170,
       renderCell: ({ row }) => <ToolTipEllipses text={row.transaction_id} copy />,
     },
+    { field: "source", headerName: "Source", width: 90 },
     { field: "direction", headerName: "Direction", width: 110 },
     { field: "from_location", headerName: "Pick Loc", width: 130 },
     {

@@ -9,13 +9,15 @@ import { eWayBillPath, getLocationSite } from "./challanUtils.js";
 import { downloadChallan, printChallan } from "./ChallanActions.js";
 
 /**
- * B34 <-> AL challan actions for transfer report tables (RM to RM, SF to SF).
- * Rows come from /godown/report_rmsf_same: { transaction, out_location, in_location,
- * challan_eligible, challan_no, ewaybill_no, ewaybill_status }.
+ * B34 <-> AL challan actions for report tables.
+ *  source "TRANSFER" (RM to RM View Transaction): rows from /godown/report_rmsf_same
+ *    { transaction, out_location, in_location, challan_eligible, challan_no, ewaybill_no, ewaybill_status }
+ *  source "MR" (Material Requisition Request): rows from /transaction/viewApprovalStatus
+ *    { transaction, challan_direction, challan_eligible, challan_no, ewaybill_no, ewaybill_status }
  *
  * Returns { actionColumn, challanColumn, challanModal, pdfLoading }.
  */
-export default function useTransferChallan(setRows) {
+export default function useTransferChallan(setRows, { source = "TRANSFER" } = {}) {
   const { showToast } = useToast();
   const navigate = useNavigate();
   const [challanFor, setChallanFor] = useState(null);
@@ -38,6 +40,7 @@ export default function useTransferChallan(setRows) {
       setCreating(true);
       const response = await imsAxios.post("/rmTransferChallan/create", {
         transaction_id: challanFor.transaction,
+        source,
         ...challan,
       });
       if (response?.success) {
@@ -128,9 +131,11 @@ export default function useTransferChallan(setRows) {
     <ChallanDetailsModal
       open={!!challanFor}
       directions={
-        challanFor
-          ? [`${getLocationSite(challanFor.out_location)} → ${getLocationSite(challanFor.in_location)}`]
-          : []
+        !challanFor
+          ? []
+          : challanFor.challan_direction
+            ? challanFor.challan_direction.split(", ")
+            : [`${getLocationSite(challanFor.out_location)} → ${getLocationSite(challanFor.in_location)}`]
       }
       transactionId={challanFor?.transaction}
       loading={creating}

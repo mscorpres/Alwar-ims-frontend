@@ -10,7 +10,6 @@ import { downloadCSV } from "../../../Components/exportToCSV";
 import ToolTipEllipses from "../../../Components/ToolTipEllipses";
 import { imsAxios } from "../../../axiosInterceptor";
 import MyButton from "../../../Components/MyButton";
-import useTransferChallan from "../../Store/MaterialTransfer/RmTransferChallan/useTransferChallan.jsx";
 
 export default function MaterialTransferReport({ type }) {
   const { showToast } = useToast();
@@ -19,10 +18,6 @@ export default function MaterialTransferReport({ type }) {
   const [searchDateRange, setSearchDateRange] = useState("");
   const [rows, setRows] = useState([]);
   const [isValid, setIsValid] = useState(false);
-  // B34 <-> AL challan (SF to SF only): 3-dot menu, challan column, create-challan modal
-  const isSfToSf = type == "sftosf";
-  const { actionColumn, challanColumn, challanModal, pdfLoading } =
-    useTransferChallan(setRows);
 
   const wiseOptions = [{ text: "Date Wise", value: "datewise" }];
   const getRows = async () => {
@@ -58,7 +53,6 @@ export default function MaterialTransferReport({ type }) {
     }
   };
   const columns = [
-    ...(isSfToSf ? [actionColumn] : []),
     { headerName: "Sr. No.", field: "index", width: 80 },
     { headerName: "Date", field: "date", flex: 1 },
     { headerName: "Part Code", field: "part", width: 80 },
@@ -76,7 +70,6 @@ export default function MaterialTransferReport({ type }) {
     { headerName: "Qty", field: "qty", flex: 1 },
     { headerName: "UoM", field: "uom", flex: 1 },
     { headerName: "TXN ID", field: "transaction", flex: 1 },
-    ...(isSfToSf ? [challanColumn] : []),
     { headerName: "Shifted By", field: "completed_by", flex: 1 },
     { headerName: "Remarks", field: "remark", flex: 1 },
   ];
@@ -131,7 +124,7 @@ export default function MaterialTransferReport({ type }) {
             onClick={() =>
               downloadCSV(
                 rows,
-                columns.filter((c) => c.field !== "actions"),
+                columns,
                 `SF To ${type == "sftosf" ? "SF" : "REJ"} Report`
               )
             }
@@ -139,9 +132,8 @@ export default function MaterialTransferReport({ type }) {
         </div>
       </Row>
       <div style={{ height: "calc(100% - 50px)", marginTop: "10px" }}>
-        <MyDataTable loading={searchLoading || pdfLoading} columns={columns} data={rows} />
+        <MyDataTable loading={searchLoading} columns={columns} data={rows} />
       </div>
-      {isSfToSf && challanModal}
     </div>
   );
 }

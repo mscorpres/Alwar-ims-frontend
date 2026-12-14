@@ -13,6 +13,7 @@ import { GridActionsCellItem } from "@mui/x-data-grid";
 import ViewMRTransaction from "../../ApprovedTransaction/ViewMRTransaction";
 import { downloadCSV } from "../../../../Components/exportToCSV";
 import { CommonIcons } from "../../../../Components/TableActions.jsx/TableActions";
+import useTransferChallan from "../../MaterialTransfer/RmTransferChallan/useTransferChallan.jsx";
 
 const ProccessedMrRequest = () => {
   const { showToast } = useToast();
@@ -22,6 +23,13 @@ const ProccessedMrRequest = () => {
   const [rows, setRows] = useState([]);
   const [filterForm] = Form.useForm();
   const [isValid, setIsValid] = useState(false);
+  // B34 <-> AL challan for items issued against the MR (RM to SF issue)
+  const {
+    actionColumn: challanActionColumn,
+    challanColumn,
+    challanModal,
+    pdfLoading,
+  } = useTransferChallan(setRows, { source: "MR" });
 
   const getUser = async (search) => {
     try {
@@ -73,6 +81,13 @@ const ProccessedMrRequest = () => {
           requestId: row.transaction,
           pickLocation: row.location,
           rmQty: row.totalrm,
+          // challan fields (useTransferChallan expects `transaction`)
+          transaction: row.transaction,
+          challan_eligible: row.challan_eligible,
+          challan_direction: row.challan_direction,
+          challan_no: row.challan_no,
+          ewaybill_no: row.ewaybill_no,
+          ewaybill_status: row.ewaybill_status,
         }));
 
         setRows(arr);
@@ -90,10 +105,16 @@ const ProccessedMrRequest = () => {
     downloadCSV(rows, columns, "MR Approved Requests");
   };
   const actionColumn = {
+    field: "actions",
     headerName: "",
     type: "actions",
     width: 20,
-    getActions: ({ row }) => [
+    getActions: (params) => [
+      ...defaultActions(params),
+      ...challanActionColumn.getActions(params),
+    ],
+  };
+  const defaultActions = ({ row }) => [
       // VIEW Icon
       <GridActionsCellItem
         key="view"
@@ -105,8 +126,7 @@ const ProccessedMrRequest = () => {
           setShowDetails(row.requestId);
         }}
       />,
-    ],
-  };
+  ];
 
   return (
     <Row gutter={0} style={{ padding: 10, height: "100%" }}>
@@ -160,12 +180,22 @@ const ProccessedMrRequest = () => {
         </Form>
       </Col>
       <Col span={24} style={{ height: "calc(100% - 60px)", overflowY: "auto" }} >
-        <MyDataTable data={rows} columns={[actionColumn, ...columns]} />
+        <MyDataTable
+          loading={loading("fetch") || pdfLoading}
+          data={rows}
+          columns={[
+            actionColumn,
+            ...columns.flatMap((c) =>
+              c.field === "requestId" ? [c, challanColumn] : [c],
+            ),
+          ]}
+        />
       </Col>
       <ViewMRTransaction
         viewTransaction={showDetails}
         setViewTransaction={setShowDetails}
       />
+      {challanModal}
     </Row>
   );
 };
