@@ -1,10 +1,13 @@
 import { useEffect, useState } from "react";
 import { Alert, Button, Card, Descriptions, Drawer, Input, Modal, Popconfirm, Row, Segmented, Space, Spin, Table, Typography } from "antd";
-import { CheckOutlined, CloseOutlined, LinkOutlined } from "@ant-design/icons";
+import { CheckOutlined, CloseOutlined, LinkOutlined, PlusOutlined } from "@ant-design/icons";
 import { imsAxios } from "../../axiosInterceptor";
 import { useToast } from "../../hooks/useToast.js";
 import SearchSelect from "../ProductDevelopment/SearchSelect";
 import { CodeTiles, REQUEST_STATUS, StatusTag, tilesFromCode } from "./shared";
+import { ImsDetailsView, createImsComponent, imsDetailsMissing, readImsDetails } from "./ImsDetails";
+
+const msg = (m) => m?.msg || m;
 
 const { Text } = Typography;
 const label = { fontSize: 11, letterSpacing: 1, color: "#5b6a62", fontWeight: 600 };
@@ -22,6 +25,8 @@ function ReviewDrawer({ request, onClose, onDone }) {
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState("");
   const [component, setComponent] = useState(null);
+  const details = readImsDetails(request);
+  const canAutoCreate = details && !imsDetailsMissing(details);
 
   const load = async () => {
     setLoading(true);
@@ -39,12 +44,23 @@ function ReviewDrawer({ request, onClose, onDone }) {
     }
   }, [request?.id]);
 
+  // create the IMS component with the requester's details and link it; on failure the request stays SERIAL_ASSIGNED
+  const createInIms = async (code) => {
+    setBusy(true);
+    const result = await createImsComponent(request, code, details);
+    setBusy(false);
+    showToast(msg(result.message), result.success ? "success" : "error");
+    return result.success;
+  };
+
   const assign = async () => {
     setBusy(true);
     const response = await imsAxios.post(`/partCode/requests/${request.id}/assign`, { expected_code: info.suggested });
     setBusy(false);
     if (response.success) {
       showToast(response.message, "success");
+      const code = response.data?.finalCode || response.data?.final_code || info.suggested;
+      if (canAutoCreate) await createInIms(code);
       onDone();
       onClose();
     } else if (response.code === "TAKEN" && response.data?.suggested) {
@@ -93,6 +109,7 @@ function ReviewDrawer({ request, onClose, onDone }) {
             {request.imsItemCode && <Descriptions.Item label="IMS item">{request.imsItemCode}</Descriptions.Item>}
             {request.status === "REJECTED" && <Descriptions.Item label="Rejected">{request.rejectReason} · {request.rejectedBy} · {request.rejectedAt}</Descriptions.Item>}
           </Descriptions>
+          {details ? <ImsDetailsView details={details} /> : <Alert style={{ marginTop: 12 }} type="info" showIcon message="No IMS item details on this request – create the component in Materials and link it here." />}
 
           {request.status === "SUBMITTED" && info && (
             <>
@@ -119,7 +136,9 @@ function ReviewDrawer({ request, onClose, onDone }) {
               )}
               <Space style={{ marginTop: 20 }}>
                 <Popconfirm title={`Assign ${info.suggested}?`} onConfirm={assign} disabled={!info.suggested}>
-                  <Button type="primary" icon={<CheckOutlined />} loading={busy} disabled={!info.suggested}>Assign {info.suggested}</Button>
+                  <Button type="primary" icon={<CheckOutlined />} loading={busy} disabled={!info.suggested}>
+                    {canAutoCreate ? `Approve – assign ${info.suggested} & create in IMS` : `Assign ${info.suggested}`}
+                  </Button>
                 </Popconfirm>
                 <Button danger icon={<CloseOutlined />} onClick={() => setRejecting(true)}>Reject…</Button>
               </Space>
@@ -127,12 +146,21 @@ function ReviewDrawer({ request, onClose, onDone }) {
           )}
 
           {request.status === "SERIAL_ASSIGNED" && (
-            <Card size="small" style={{ marginTop: 16 }} title="Link the IMS item made for this code">
+            <>
+            {canAutoCreate && (
+              <Card size="small" style={{ marginTop: 16 }} title="Create the IMS item from the request details">
+                <Popconfirm title={`Create ${request.finalCode} in IMS?`} onConfirm={async () => { if (await createInIms(request.finalCode)) { onDone(); onClose(); } }}>
+                  <Button type="primary" icon={<PlusOutlined />} loading={busy}>Create {request.finalCode} in IMS</Button>
+                </Popconfirm>
+              </Card>
+            )}
+            <Card size="small" style={{ marginTop: 16 }} title="Or link an IMS item already made for this code">
               <SearchSelect fetcher={fetchComponents} placeholder="Search component by part no / name" value={component} onChange={setComponent} />
               <Button style={{ marginTop: 10 }} type="primary" icon={<LinkOutlined />} disabled={!component} loading={busy} onClick={link}>
                 Link and mark created in IMS
               </Button>
             </Card>
+            </>
           )}
 
           <Modal title={`Reject request #${request.id}`} open={rejecting} onCancel={() => setRejecting(false)} onOk={reject} okText="Reject" okButtonProps={{ danger: true, loading: busy }}>
