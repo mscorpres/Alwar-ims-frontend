@@ -859,6 +859,13 @@
                     "icon": "ApprovalIcon",
                     "path": "/material-requisition-request",
                     "isShown": true
+                  },
+                  {
+                    "key": "B312",
+                    "label": "Transfer Challan",
+                    "icon": "SwapHorizIcon",
+                    "path": "/transaction/approved-transaction/challan",
+                    "isShown": true
                   }
                 ]
               },
@@ -1951,13 +1958,6 @@
                     "label": "View Transaction",
                     "icon": "SwapHorizIcon",
                     "path": "/location-movement/sf-to-sf/view",
-                    "isShown": true
-                  },
-                  {
-                    "key": "C1412",
-                    "label": "Transfer Challan",
-                    "icon": "SwapHorizIcon",
-                    "path": "/location-movement/sf-to-sf/challan",
                     "isShown": true
                   }
                 ]
