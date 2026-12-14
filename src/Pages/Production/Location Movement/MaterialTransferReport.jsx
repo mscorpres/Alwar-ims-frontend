@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { Button, Row, Space } from "antd";
+import  { useState } from "react";
+import {  Row, Space } from "antd";
 import MySelect from "../../../Components/MySelect";
 import MyDatePicker from "../../../Components/MyDatePicker";
 import { useToast } from "../../../hooks/useToast.js";
@@ -10,6 +10,7 @@ import { downloadCSV } from "../../../Components/exportToCSV";
 import ToolTipEllipses from "../../../Components/ToolTipEllipses";
 import { imsAxios } from "../../../axiosInterceptor";
 import MyButton from "../../../Components/MyButton";
+import useTransferChallan from "../../Store/MaterialTransfer/RmTransferChallan/useTransferChallan.jsx";
 
 export default function MaterialTransferReport({ type }) {
   const { showToast } = useToast();
@@ -17,13 +18,23 @@ export default function MaterialTransferReport({ type }) {
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchDateRange, setSearchDateRange] = useState("");
   const [rows, setRows] = useState([]);
+  const [isValid, setIsValid] = useState(false);
+  // B34 <-> AL challan (SF to SF only): 3-dot menu, challan column, create-challan modal
+  const isSfToSf = type == "sftosf";
+  const { actionColumn, challanColumn, challanModal, pdfLoading } =
+    useTransferChallan(setRows);
 
   const wiseOptions = [{ text: "Date Wise", value: "datewise" }];
   const getRows = async () => {
+    if(!searchDateRange || !wise) {
+      setIsValid(true);
+      return;
+    }
+    setIsValid(false);
     let link = "";
     if (type == "sftosf") {
       link = "/godown/report_rmsf_same";
-    } else if ((type = "sftorej")) {
+    } else if (type = "sftorej") {
       link = "/godown/report_sf_rej";
     }
     setSearchLoading(true);
@@ -47,6 +58,7 @@ export default function MaterialTransferReport({ type }) {
     }
   };
   const columns = [
+    ...(isSfToSf ? [actionColumn] : []),
     { headerName: "Sr. No.", field: "index", width: 80 },
     { headerName: "Date", field: "date", flex: 1 },
     { headerName: "Part Code", field: "part", width: 80 },
@@ -64,6 +76,7 @@ export default function MaterialTransferReport({ type }) {
     { headerName: "Qty", field: "qty", flex: 1 },
     { headerName: "UoM", field: "uom", flex: 1 },
     { headerName: "TXN ID", field: "transaction", flex: 1 },
+    ...(isSfToSf ? [challanColumn] : []),
     { headerName: "Shifted By", field: "completed_by", flex: 1 },
     { headerName: "Remarks", field: "remark", flex: 1 },
   ];
@@ -81,6 +94,8 @@ export default function MaterialTransferReport({ type }) {
               defaultValue={wiseOptions.filter((o) => o.value === wise)[0]}
               onChange={setWise}
               value={wise}
+              showError={isValid}
+              message="Wise is required"
             />
           </div>
           <div style={{ width: 300 }}>
@@ -90,6 +105,8 @@ export default function MaterialTransferReport({ type }) {
                 setDateRange={setSearchDateRange}
                 dateRange={searchDateRange}
                 value={searchDateRange}
+                showError={isValid}
+                message="Date Range is required"
               />
             )}{" "}
           </div>
@@ -114,7 +131,7 @@ export default function MaterialTransferReport({ type }) {
             onClick={() =>
               downloadCSV(
                 rows,
-                columns,
+                columns.filter((c) => c.field !== "actions"),
                 `SF To ${type == "sftosf" ? "SF" : "REJ"} Report`
               )
             }
@@ -122,8 +139,9 @@ export default function MaterialTransferReport({ type }) {
         </div>
       </Row>
       <div style={{ height: "calc(100% - 50px)", marginTop: "10px" }}>
-        <MyDataTable loading={searchLoading} columns={columns} data={rows} />
+        <MyDataTable loading={searchLoading || pdfLoading} columns={columns} data={rows} />
       </div>
+      {isSfToSf && challanModal}
     </div>
   );
 }

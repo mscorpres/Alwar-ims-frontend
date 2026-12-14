@@ -45,6 +45,7 @@ import {
   TransactionRej,
   CreateDC,
   ManageDC,
+  ReturnDC,
   VendorPricingUpload,
   CreateGP,
   ManageGatePass,
@@ -130,11 +131,18 @@ import {
   AddAgreementType,
   JobworkApproval,
   AddSKUOpeningRate,
+  ProductDevelopment,
+  PartCodeRequest,
+  PartCodeApproval,
+  PartCodeSheet,
   //@ts-ignore
 } from "../Pages/index.jsx";
 //@ts-ignore
 import Dashboard from "../new/dashboard/Dashboard.jsx";
+//@ts-ignore
 import ViewFGMIN from "../Pages/Store/viewfgmodule/ViewFGMIN.jsx";
+//@ts-ignore
+import RmTransferChallanList from "../Pages/Store/MaterialTransfer/RmTransferChallan/ChallanList.jsx";
 import {
   CreateMaster,
   Ledger,
@@ -210,6 +218,7 @@ import R27 from "../Pages/Reports/R/R27.jsx";
 import R28 from "../Pages/Reports/R/R28.jsx";
 import R29 from "../Pages/Reports/R/R29.jsx";
 import CompletedPPR from "../Pages/Production/Production & Planning/CompletedPPR.jsx";
+import PprQtyRequests from "../Pages/Production/Production & Planning/PprQtyRequests.jsx";
 import AccountsPayableReport from "../FinancePages/Finance/vouchers/AppReference/AccountsPayableReport.jsx";
 import VBTRecords from "../FinancePages/Finance/VBTRecords/VBTRecords.jsx";
 import DebitCentralizedRegister from "../FinancePages/Finance/Debit/DebitCentralizedRegister.jsx";
@@ -227,6 +236,8 @@ import Pending from "../Pages/SFTransfer/Pending.jsx";
 import Addparty from "../Pages/Legal/master/Addparty.jsx";
 //@ts-ignore
 import R38 from "@/Pages/Reports/R/R38.jsx";
+//@ts-ignore
+import R39 from "@/Pages/Reports/R/R39.jsx";
 import WoReport from "../Pages/Workorder/WoReport.jsx";
 import RnC from "../Pages/Legal/Registration&Certificates/RnC.jsx";
 import ViewRnC from "../Pages/Legal/Registration&Certificates/ViewRnC.jsx";
@@ -417,10 +428,10 @@ const Routes = [
     path: "/warehouse/fg/pending",
     main: () => <PendingFG />,
   },
-  {
-    path: "/warehouse/fg-return/create",
-    main: () => <CreateFgReturn />,
-  },
+  // {
+  //   path: "/warehouse/fg-return/create",
+  //   main: () => <CreateFgReturn />,
+  // },
   {
     path: "/warehouse/fg-return/pending",
     main: () => <PendingReversal />,
@@ -474,6 +485,11 @@ const Routes = [
     main: () => <ViewTransaction />,
   },
   {
+    path: "/material-transfer/rm-to-rm/challan",
+    exact: true,
+    main: () => <RmTransferChallanList />,
+  },
+  {
     path: "/material-transfer/rm-to-rej",
     exact: true,
     main: () => <ReToRej />,
@@ -502,6 +518,11 @@ const Routes = [
     path: "/warehouse/dc/manage",
     exact: true,
     main: () => <ManageDC />,
+  },
+  {
+    path: "/warehouse/dc/return",
+    exact: true,
+    main: () => <ReturnDC />,
   },
   {
     path: "/warehouse/gp/create",
@@ -630,6 +651,11 @@ const Routes = [
     path: "/location-movement/sf-to-sf/view",
     exact: true,
     main: () => <MaterialTransferReport type="sftosf" />,
+  },
+  {
+    path: "/location-movement/sf-to-sf/challan",
+    exact: true,
+    main: () => <RmTransferChallanList />,
   },
 
   {
@@ -813,6 +839,10 @@ const Routes = [
     main: () => <R38 />,
   },
   {
+    path: "/r39",
+    main: () => <R39 />,
+  },
+  {
     path: "/material-requisition/with-bom",
     main: () => <ReqWithBom />,
   },
@@ -837,6 +867,10 @@ const Routes = [
     path: "/procurement/create",
     main: () => <CreatePo />,
   },
+    {
+    path: "/production-and-plan/request-qty",
+    main: () => <PprQtyRequests />,
+  },
   {
     path: "/procurement/request",
     main: () => <POrequest />,
@@ -857,6 +891,22 @@ const Routes = [
   {
     path: "/vendor-pricing",
     main: () => <VendorPricingUpload />,
+  },
+  {
+    path: "/procurement/product-development",
+    main: () => <ProductDevelopment />,
+  },
+  {
+    path: "/procurement/part-code/request",
+    main: () => <PartCodeRequest />,
+  },
+  {
+    path: "/procurement/part-code/approval",
+    main: () => <PartCodeApproval />,
+  },
+  {
+    path: "/procurement/part-code/sheet",
+    main: () => <PartCodeSheet />,
   },
   {
     path: "/dashboard/sku_costing",
@@ -1108,6 +1158,14 @@ const Routes = [
 
   {
     path: "/tally/vendor-bill-posting/vb-7",
+    main: () => <VBTMainTable />,
+  },
+   {
+    path: "/tally/vendor-bill-posting/vb-8",
+    main: () => <VBTMainTable />,
+  },
+  {
+    path: "/tally/vendor-bill-posting/vb-9",
     main: () => <VBTMainTable />,
   },
   {

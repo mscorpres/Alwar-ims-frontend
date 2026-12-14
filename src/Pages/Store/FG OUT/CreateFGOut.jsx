@@ -1,12 +1,13 @@
-import  { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { v4 } from "uuid";
 import { useToast } from "../../../hooks/useToast.js";
 import { Col, Row, Select, Input } from "antd";
-import MyDataTable from "../../../Components/MyDataTable";
+import FormTable from "../../../Components/FormTable";
 import MyAsyncSelect from "../../../Components/MyAsyncSelect";
 import { imsAxios } from "../../../axiosInterceptor";
 import NavFooter from "../../../Components/NavFooter.jsx";
 import MySelect from "../../../Components/MySelect.jsx";
+import Field from "../../../Components/Field.jsx";
 import { Add, Delete } from "@mui/icons-material";
 
 const { TextArea } = Input;
@@ -15,9 +16,11 @@ const CreateFGOut = () => {
   const [loadingUpdate, setLoadingUpdate] = useState(false);
   const [locationOptions, setLocationOptions] = useState([]);
   const [selLoading, setSelLoading] = useState(false);
+  const [isValid, setIsValid] = useState(false);
   const options = [
     { label: "Sale", value: "SL001" },
     { label: "Replacement", value: "REPL" },
+    { label: "Debit", value: "DEBT01" },
     { label: "Other", value: "OT001" },
   ];
   const [asyncOptions, setAsyncOptions] = useState([]);
@@ -113,7 +116,7 @@ const CreateFGOut = () => {
     }
   };
 
-const compInputHandler = async (name, id, value) => {
+  const compInputHandler = async (name, id, value) => {
     if (name == "product") {
       setAddRowData((product) =>
         product.map((h) => {
@@ -148,7 +151,7 @@ const compInputHandler = async (name, id, value) => {
       );
       try {
         const response = await imsAxios.post("/fgOUT/fetchProductData", {
-          search: currentRow.product,
+          search: currentRow.product?.value ?? currentRow.product,
           location: value,
         });
 
@@ -204,14 +207,27 @@ const compInputHandler = async (name, id, value) => {
     }
   };
 
+  const hasIncompleteRow = (rows) =>
+    (rows || []).some(
+      (a) =>
+        !a?.product || !a?.quantity || Number(a?.quantity) <= 0 || !a?.location,
+    );
+
   const addFGOut = async (e) => {
     e.preventDefault();
+
+    if (!createFgOut.selectType || hasIncompleteRow(addRowData)) {
+      setIsValid(true);
+      return;
+    }
+    setIsValid(false);
+
     let arrPro = [];
     let arrQty = [];
     let arrRemark = [];
     let arrLoc = [];
     let arrRate = [];
-    addRowData.map((a) => arrPro.push(a.product));
+    addRowData.map((a) => arrPro.push(a.product?.value ?? a.product));
     addRowData.map((a) => arrQty.push(a.quantity));
     addRowData.map((a) => arrRemark.push(a.remarks));
     addRowData.map((a) => arrRate.push(a.rate));
@@ -276,6 +292,7 @@ const compInputHandler = async (name, id, value) => {
         remarks: "",
       },
     ]);
+    setIsValid(false);
     showToast("Form Reset", "success");
   };
 
@@ -325,8 +342,11 @@ const compInputHandler = async (name, id, value) => {
           selectLoading={selLoading}
           onBlur={() => setAsyncOptions([])}
           loadOptions={getOption}
-          value={addRowData?.product}
+          value={row?.product}
           optionsState={asyncOptions}
+          labelInValue
+          showError={isValid}
+          message="Product is required"
           onChange={(e) => compInputHandler("product", row.id, e)}
           // placeholder="Part/Name"
         />
@@ -342,6 +362,8 @@ const compInputHandler = async (name, id, value) => {
           onChange={(value) => compInputHandler("location", row.id, value)}
           options={locationOptions}
           placeholder="Select location"
+          showError={isValid}
+          message="Location is required"
         />
       ),
     },
@@ -353,24 +375,41 @@ const compInputHandler = async (name, id, value) => {
         <Input suffix={row?.uom} disabled value={row?.total} />
       ),
     },
-     {
+    {
       headerName: "Rate",
       field: "rate",
       width: 170,
-
+      renderCell: ({ row }) => (
+        <Field
+          attr="required | Rate is required"
+          value={row?.rate}
+          showValidation={isValid}
+        >
+          <Input disabled value={row?.rate} />
+        </Field>
+      ),
     },
     {
       headerName: "Issue Qty",
       field: "quantity ",
       width: 170,
       renderCell: ({ row }) => (
-        <Input
-          placeholder="Qty"
-          suffix={row?.uom}
-          value={addRowData?.quantity}
-          onChange={(e) => compInputHandler("quantity", row.id, e.target.value)}
-          type="number"
-        />
+        <Field
+          attr="required | Qty is required"
+          value={row?.quantity}
+          treatZeroAsEmpty
+          showValidation={isValid}
+        >
+          <Input
+            placeholder="Qty"
+            suffix={row?.uom}
+            value={row?.quantity}
+            onChange={(e) =>
+              compInputHandler("quantity", row.id, e.target.value)
+            }
+            type="number"
+          />
+        </Field>
       ),
     },
     {
@@ -394,23 +433,29 @@ const compInputHandler = async (name, id, value) => {
         <Col span={16}>
           <Row gutter={16}>
             <Col span={8}>
-              <Select
-                style={{
-                  width: "100%",
-                  marginBottom: "10px",
-                }}
-                options={options}
-                placeholder="Select"
+              <Field
+                attr="required | Please select type"
                 value={createFgOut.selectType}
-                onChange={(e) =>
-                  setCreateFgOut((createFgOut) => {
-                    return {
-                      ...createFgOut,
-                      selectType: e,
-                    };
-                  })
-                }
-              />
+                showValidation={isValid}
+              >
+                <Select
+                  style={{
+                    width: "100%",
+                    marginBottom: "10px",
+                  }}
+                  options={options}
+                  placeholder="Select"
+                  value={createFgOut.selectType}
+                  onChange={(e) =>
+                    setCreateFgOut((createFgOut) => {
+                      return {
+                        ...createFgOut,
+                        selectType: e,
+                      };
+                    })
+                  }
+                />
+              </Field>
             </Col>
             <Col span={8}>
               <TextArea
@@ -432,9 +477,9 @@ const compInputHandler = async (name, id, value) => {
         </Col>
         <Col
           span={24}
-          style={{ height: "calc(100% - 50px)", overflowY: "auto", }}
+          style={{ height: "calc(100% - 50px)", overflowY: "auto" }}
         >
-          <MyDataTable
+          <FormTable
             data={addRowData}
             columns={columns}
             hideHeaderMenu
@@ -448,7 +493,6 @@ const compInputHandler = async (name, id, value) => {
           submitFunction={addFGOut}
           nextLabel="Submit"
           loading={loadingUpdate}
-          
         />
       </Row>
     </>

@@ -298,10 +298,11 @@ export default function UpdateComponent() {
     const payload = {
       componentKey: componentKey,
       componentname: values.component,
-      uom: values.uom.value,
+      uom: values.uom.value ?? values.uom,
       category: "--",
       mrn: values.mrp,
       group: values.group,
+      subgroup: values.subgroup,
       new_partno: values.newPartCode,
       enable_status: values.isEnabled,
       jobwork_rate: values.jobWork,
@@ -474,8 +475,8 @@ export default function UpdateComponent() {
                     </Field>
                   </Col>
                   <Col span={4}>
-                    <Form.Item name="uom" label="UoM">
-                      <MySelect options={uomOptions} />
+                    <Form.Item name="uom" label="UoM" rules={[{ required: true, message: "" }]}>
+                      <MySelect options={uomOptions} showError={isValid} message="UoM is required" />
                     </Form.Item>
                   </Col>
                   <Col span={8}>
