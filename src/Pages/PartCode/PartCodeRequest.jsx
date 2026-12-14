@@ -6,6 +6,7 @@ import { CopyOutlined, SendOutlined } from "@ant-design/icons";
 import { imsAxios } from "../../axiosInterceptor";
 import { useToast } from "../../hooks/useToast.js";
 import { CodeTiles, GRADES, StatusTag, classLabel, tilesFromCode, usePartCodeMaster } from "./shared";
+import { EMPTY_IMS_DETAILS, ImsDetailsForm, imsDetailsMissing } from "./ImsDetails";
 
 const { Text } = Typography;
 const label = { fontSize: 11, letterSpacing: 1, color: "#5b6a62", fontWeight: 600 };
@@ -38,6 +39,7 @@ export default function PartCodeRequest() {
   const { master, loading: masterLoading } = usePartCodeMaster();
   const [sel, setSel] = useState({ cls: "P", grade: "A" });
   const [partName, setPartName] = useState("");
+  const [imsDetails, setImsDetails] = useState(EMPTY_IMS_DETAILS);
   const [fixedCode, setFixedCode] = useState(null);
   const [existing, setExisting] = useState({ rows: [], total: 0, loading: false });
   const [similar, setSimilar] = useState([]);
@@ -104,12 +106,15 @@ export default function PartCodeRequest() {
   const submit = async (confirm_duplicate = false) => {
     if (!logic) return showToast("Select class, type, bucket, category and grade", "error");
     if (!partName.trim()) return showToast("Part name is required", "error");
+    const missing = imsDetailsMissing(imsDetails);
+    if (missing) return showToast(missing, "error");
     setSubmitting(true);
-    const response = await imsAxios.post("/partCode/requests", { ...sel, part_name: partName, confirm_duplicate });
+    const response = await imsAxios.post("/partCode/requests", { ...sel, part_name: partName, ims_details: imsDetails, confirm_duplicate });
     setSubmitting(false);
     if (response.success) {
       showToast(response.message, "success");
       setPartName("");
+      setImsDetails(EMPTY_IMS_DETAILS);
       setSimilar([]);
       loadMine();
     } else if (response.code === "DUPLICATE_NAME") {
@@ -180,9 +185,11 @@ export default function PartCodeRequest() {
                       <Form.Item label={<span style={label}>GRADING</span>} required>
                         <Radio.Group optionType="button" buttonStyle="solid" value={sel.grade} onChange={(e) => pick("grade", e.target.value)} options={GRADES} />
                       </Form.Item>
-                      <Form.Item label={<span style={label}>FORMATTED PART NAME</span>} required style={{ marginBottom: 0 }}>
+                      <Form.Item label={<span style={label}>FORMATTED PART NAME (IMS COMPONENT NAME)</span>} required>
                         <Input.TextArea rows={2} maxLength={255} showCount value={partName} onChange={(e) => setPartName(e.target.value)} placeholder="e.g. Battery Pack 3.7 V 2000 Mah without connector" />
                       </Form.Item>
+                      <div style={{ ...label, margin: "8px 0", paddingTop: 8, borderTop: "1px solid #d5ddd8" }}>IMS ITEM DETAILS · used to create the component on approval</div>
+                      <ImsDetailsForm value={imsDetails} onChange={setImsDetails} label={(t) => <span style={label}>{t}</span>} />
                     </>
                   )}
                 </Form>
