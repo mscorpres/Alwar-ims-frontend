@@ -118,6 +118,16 @@ const PartCodeConversionReport = () => {
       { headerName: "Transaction By", field: "txn_by", width: 180 },
       { headerName: "Transaction Id", field: "txn_id", width: 180 },
       {
+        headerName: "Final Rate",
+        field: "final_rate",
+        width: 120,
+      },
+       {
+        headerName: "Weighted Rate",
+        field: "weighted_rate",
+        width: 120,
+      },
+      {
         headerName: "Drop Location",
         field: "drop_location",
         flex: 1,
