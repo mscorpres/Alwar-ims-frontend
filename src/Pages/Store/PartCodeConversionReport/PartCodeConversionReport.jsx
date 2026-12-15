@@ -211,13 +211,14 @@ const PartCodeConversionReport = () => {
       { header: "Transaction Date", key: "txn_dt", width: 20 },
       { header: "Transaction By", key: "txn_by", width: 20 },
       { header: "Transaction Id", key: "txn_id", width: 20 },
+        { header: "Final Rate", key: "final_rate", width: 10 },
       { header: "Drop Location", key: "drop_location", width: 20 },
       { header: "Serial Number", key: "serial_no_consumption", width: 10 },
       { header: "Consumption Part Name", key: "consump_part_name", width: 20 },
       { header: "Consumption Part Code", key: "consump_part_code", width: 20 },
       { header: "Consumption Quantity", key: "consump_qty", width: 10 },
       { header: "Consumption UoM", key: "consump_uom", width: 10 },
-         { header: "Final Rate", key: "final_rate", width: 10 },
+       
       { header: "Avg. Rate", key: "avr_rate", width: 10 },
       { header: "Pick Location", key: "pick_location", width: 20 },
     ];
@@ -234,6 +235,7 @@ const PartCodeConversionReport = () => {
         txn_dt: record.txn_dt,
         txn_by: record.txn_by,
         txn_id: record.txn_id,
+        final_rate: record.final_rate,
         drop_location: record.drop_location,
         serial_no_consumption: "",
         consump_part_name: "",
