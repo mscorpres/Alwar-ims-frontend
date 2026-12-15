@@ -217,6 +217,7 @@ const PartCodeConversionReport = () => {
       { header: "Consumption Part Code", key: "consump_part_code", width: 20 },
       { header: "Consumption Quantity", key: "consump_qty", width: 10 },
       { header: "Consumption UoM", key: "consump_uom", width: 10 },
+         { header: "Final Rate", key: "final_rate", width: 10 },
       { header: "Avg. Rate", key: "avr_rate", width: 10 },
       { header: "Pick Location", key: "pick_location", width: 20 },
     ];
