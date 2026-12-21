@@ -30,12 +30,18 @@ const EWayBill = () => {
   const [transporterModeOptions, setTransporterModeOptions] = useState([]);
   const [successData, setSuccessData] = useState(null);
   const params = useParams();
+  // RM -> RM (B34 <-> AL) transfer challan
+  const isRmTransfer = params.typeId === "rm-transfer";
   const [form] = Form.useForm();
 
   const getDetails = async () => {
     try {
       setLoading("fetch");
-      if (location.href.includes("jw")) {
+      if (isRmTransfer) {
+        var response = await imsAxios.post("/rmTransferChallan/fetch", {
+          challan_no: params.jwId.replaceAll("_", "/"),
+        });
+      } else if (location.href.includes("jw")) {
         var response = await imsAxios.post("/ewaybill/fetch_challan_data", {
           challan_no: params.jwId.replaceAll("_", "/"),
         });
@@ -109,7 +115,20 @@ const EWayBill = () => {
             documentType: "CHL",
             type: "O",
             vehicleNo: data?.vehicle,
+            ...(isRmTransfer
+              ? {
+                  // own stock transfer between units: Outward / For Own Use / Delivery Challan
+                  type: { label: "Outward", value: "O" },
+                  subType: "5",
+                  docType: { label: "Delivery Challan", value: "CHL" },
+                  docDate: dayjs().format("DD-MM-YYYY"),
+                  transactionType: "3",
+                }
+              : {}),
           };
+          if (isRmTransfer && data?.ewaybill_status === "GENERATED") {
+            setSuccessData({ ewayBillNo: data?.ewaybill_no });
+          }
           // form.setValue("totalAmount",data?.total_amount)
           const arr = items.map((row, index) => ({
             id: index + 1,
@@ -250,7 +269,12 @@ const EWayBill = () => {
     try {
       setLoading("submit");
       let response;
-      if (location.href.includes("jw")) {
+      if (isRmTransfer) {
+        response = await imsAxios.post(
+          "/rmTransferChallan/createEwayBill",
+          payload
+        );
+      } else if (location.href.includes("jw")) {
         response = await imsAxios.post(
           "/ewaybill/createEwayBillJobWork",
           payload

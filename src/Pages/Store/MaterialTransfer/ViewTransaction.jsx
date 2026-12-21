@@ -8,6 +8,7 @@ import MyDatePicker from "../../../Components/MyDatePicker";
 import { imsAxios } from "../../../axiosInterceptor";
 import { CommonIcons } from "../../../Components/TableActions.jsx/TableActions";
 import MyButton from "../../../Components/MyButton";
+import useTransferChallan from "./RmTransferChallan/useTransferChallan.jsx";
 
 function ViewTransaction() {
   const { showToast } = useToast();
@@ -19,8 +20,12 @@ function ViewTransaction() {
   const [datee, setDatee] = useState("");
   const [isValid, setIsValid] = useState(false);
   const [dataComesFromDateWise, setDataComesFromDateWise] = useState([]);
+  // B34 <-> AL challan: 3-dot menu, challan column, create-challan modal
+  const { actionColumn, challanColumn, challanModal, pdfLoading } =
+    useTransferChallan(setDataComesFromDateWise);
 
   const columns = [
+    actionColumn,
     { field: "date", headerName: "Date", width: 150 },
     { field: "part", headerName: "Part Code", width: 150 },
     { field: "cat_part", headerName: "Cat Part Code", width: 150 },
@@ -34,10 +39,15 @@ function ViewTransaction() {
       renderCell: ({ row }) => <span>{`${row?.qty} ${row?.uom}`}</span>,
     },
     { field: "transaction", headerName: "Transaction In", width: 150 },
+    challanColumn,
     { field: "completed_by", headerName: "Shiffed By", width: 150 },
   ];
   const handleDownloadingCSV = () => {
-    downloadCSV(dataComesFromDateWise, columns, "View Transaction");
+    downloadCSV(
+      dataComesFromDateWise,
+      columns.filter((c) => c.field !== "actions"),
+      "View Transaction",
+    );
   };
 
   const dateWise = async (e) => {
@@ -114,11 +124,12 @@ function ViewTransaction() {
       </Row>
       <div style={{ height: "calc(100% - 40px)", marginTop: 10 }}>
         <MyDataTable
-          loading={loading}
+          loading={loading || pdfLoading}
           data={dataComesFromDateWise}
           columns={columns}
         />
       </div>
+      {challanModal}
     </div>
   );
 }

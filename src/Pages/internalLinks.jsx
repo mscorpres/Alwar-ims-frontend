@@ -443,6 +443,10 @@ const links = [
       routeName: "Material Requisition Request",
       routePath: "/material-requisition-request",
     },
+    {
+      routeName: "Transfer Challan",
+      routePath: "/transaction/approved-transaction/challan",
+    },
   ],
   // Create MIN links
   [
@@ -507,6 +511,10 @@ const links = [
     {
       routeName: "View Transaction",
       routePath: "/material-transfer/rm-to-rm/view-transaction",
+    },
+    {
+      routeName: "Transfer Challan",
+      routePath: "/material-transfer/rm-to-rm/challan",
     },
   ],
   [

@@ -141,6 +141,8 @@ import {
 import Dashboard from "../new/dashboard/Dashboard.jsx";
 //@ts-ignore
 import ViewFGMIN from "../Pages/Store/viewfgmodule/ViewFGMIN.jsx";
+//@ts-ignore
+import RmTransferChallanList from "../Pages/Store/MaterialTransfer/RmTransferChallan/ChallanList.jsx";
 import {
   CreateMaster,
   Ledger,
@@ -398,6 +400,11 @@ const Routes = [
     path: "/transaction/approved-transaction",
     main: () => <PendingApproval />,
   },
+  {
+    path: "/transaction/approved-transaction/challan",
+    exact: true,
+    main: () => <RmTransferChallanList />,
+  },
   // {
   //   path: "/material-transaction",
   //   main: () => <MaterialTransaction />,
@@ -481,6 +488,11 @@ const Routes = [
     path: "/material-transfer/rm-to-rm/view-transaction",
     exact: true,
     main: () => <ViewTransaction />,
+  },
+  {
+    path: "/material-transfer/rm-to-rm/challan",
+    exact: true,
+    main: () => <RmTransferChallanList />,
   },
   {
     path: "/material-transfer/rm-to-rej",
