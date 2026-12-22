@@ -55,6 +55,11 @@ const links = [
       routePath: "/procurement/part-code/sheet",
       key: 6,
     },
+    {
+      routeName: "Stock Dashboard",
+      routePath: "/procurement/part-code/stock-dashboard",
+      key: 7,
+    },
     // {
     //   routeName: "Vendor Pricing",
     //   routePath: "/vendor-pricing",
