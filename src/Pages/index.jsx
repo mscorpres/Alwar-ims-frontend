@@ -104,6 +104,7 @@ export { default as ProductDevelopment } from "./ProductDevelopment/ProductDevel
 export { default as PartCodeRequest } from "./PartCode/PartCodeRequest";
 export { default as PartCodeApproval } from "./PartCode/PartCodeApproval";
 export { default as PartCodeSheet } from "./PartCode/PartCodeSheet";
+export { default as PartCodeStockDashboard } from "./PartCode/StockDashboard";
 export { default as PoApproval } from "./PurchaseOrder/ManagePO/PoApproval/PoApproval";
 export { default as JobworkApproval } from "./Jobwork/JwApproval/JobWorkApproval.jsx";
 

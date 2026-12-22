@@ -135,6 +135,7 @@ import {
   PartCodeRequest,
   PartCodeApproval,
   PartCodeSheet,
+  PartCodeStockDashboard,
   //@ts-ignore
 } from "../Pages/index.jsx";
 //@ts-ignore
@@ -907,6 +908,10 @@ const Routes = [
   {
     path: "/procurement/part-code/sheet",
     main: () => <PartCodeSheet />,
+  },
+  {
+    path: "/procurement/part-code/stock-dashboard",
+    main: () => <PartCodeStockDashboard />,
   },
   {
     path: "/dashboard/sku_costing",

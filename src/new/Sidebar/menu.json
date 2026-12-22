@@ -831,6 +831,13 @@
                 "icon": "DashboardIcon",
                 "path": "/procurement/part-code/sheet",
                 "isShown": true
+              },
+              {
+                "key": "B28",
+                "label": "Stock Dashboard",
+                "icon": "DashboardIcon",
+                "path": "/procurement/part-code/stock-dashboard",
+                "isShown": true
               }
             ]
           },
