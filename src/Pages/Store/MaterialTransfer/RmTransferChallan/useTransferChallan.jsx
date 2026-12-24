@@ -22,8 +22,7 @@ import { downloadChallan, printChallan } from "./ChallanActions.js";
  *  source "MR" (Material Requisition Request): rows from /transaction/viewApprovalStatus
  *    { transaction, challan_direction, challan_eligible, challan_no, ewaybill_no, ewaybill_status }
  *
- * Returns { actionColumn, challanColumn, challanModal, pdfLoading, setEditHsnFor }.
- * setEditHsnFor(challan_no) opens the Edit HSN modal (rendered inside challanModal).
+ * Returns { actionColumn, challanColumn, challanModal, pdfLoading }.
  */
 export default function useTransferChallan(setRows, { source = "TRANSFER" } = {}) {
   const { showToast } = useToast();

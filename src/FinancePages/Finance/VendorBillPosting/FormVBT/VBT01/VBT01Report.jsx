@@ -116,10 +116,15 @@ function VBT01Report({
   //edit vbt fn
   const getEditVbtDetails = async (vbtCode) => {
     setLoading(true);
-    const response = await imsAxios.get(`/tally/vbt/getData?vbtKey=${vbtCode}`);
-
-    if (response.data.length > 0) {
+    try {
+      const response = await imsAxios.get(
+        `/tally/vbt/getData?vbtKey=${vbtCode}`,
+      );
       const { data } = response;
+      if (!Array.isArray(data) || data.length === 0) {
+        showToast(response.message || "Failed to fetch VBT details", "error");
+        return;
+      }
       getGl();
 
       const arr = data.map((row) => ({
@@ -128,8 +133,8 @@ function VBT01Report({
         venAmmount: row.venAmmount,
         poNumber: row.poNumber,
         projectID: row.projectID,
-        partCode: row.part.partCode,
-        partName: row.part.partName,
+        partCode: row.part?.partCode,
+        partName: row.part?.partName,
         glName: row.tds?.tdsName,
         tds_gl_code: row?.tds?.tdsGlKey,
         tdsName: {
@@ -150,6 +155,9 @@ function VBT01Report({
       setEditVBTCode(arr);
       setVbtComponent(arr);
       Vbt01.setFieldValue("components", arr);
+    } catch (error) {
+      showToast(error?.message || "Failed to fetch VBT details", "error");
+    } finally {
       setLoading(false);
     }
   };
@@ -162,7 +170,9 @@ function VBT01Report({
       type != null && String(type).trim() !== ""
         ? `?type=${encodeURIComponent(type)}`
         : "";
-    const moduleApiUrl = editVbtDrawer ? getApiUrl(editVbtDrawer) : apiUrl;
+    const moduleApiUrl = editVbtDrawer
+      ? getApiUrl(editVbtDrawer, editVbtType)
+      : apiUrl;
    
     const fetchEndpoint =
       isFgModule(moduleApiUrl)
@@ -292,7 +302,7 @@ function VBT01Report({
     async (extraOptions = []) => {
       let link;
       if (editVbtDrawer) {
-        let apiLink = getApiUrl(editVbtDrawer);
+        let apiLink = getApiUrl(editVbtDrawer, editVbtType);
         setEditApiUrl(apiLink);
         link = `/tally/vbt/vbtGlOptions?type=${encodeURIComponent(editVbtType ?? "")}`;
       } else {
@@ -324,6 +334,13 @@ function VBT01Report({
       await Vbt01.validateFields();
     } catch (error) {
       setIsValid(true);
+      const firstError = error?.errorFields?.[0];
+      showToast(
+        firstError?.errors?.find(Boolean) ||
+          "Please fill all the required fields",
+        "error",
+      );
+      if (firstError) Vbt01.scrollToField(firstError.name, { block: "center" });
       return;
     }
     setIsValid(false);
@@ -473,7 +490,7 @@ function VBT01Report({
         eff_date: values.effectiveDate,
         freight: values.components.map((component) => component.freightAmount),
         g_l_codes: values.components.map(
-          (component) => component.purchase_gl.value,
+          (component) => component.purchase_gl?.value ?? "--",
         ),
         gst_ass_vals: values.components.map(
           (component) => component.gstAssValue,
@@ -535,17 +552,26 @@ function VBT01Report({
 
   const updateVbt = async (finalData) => {
     setLoading(true);
-    let vbtCodeForEdit = getApiUrl(editVbtDrawer);
-    let link = `/tally/${vbtCodeForEdit}/update`;
-    const response = await imsAxios.put(link, finalData);
-    const { success } = response;
-    if (success) {
-      showToast(response.message, "success");
-      setIsValid(false);
-      setEditVbtDrawer(null);
-      setLoading(false);
-    } else {
-      showToast(response.message, "error");
+    try {
+      const vbtModule = getApiUrl(editVbtDrawer, editVbtType);
+      const link = /^vbt\d+$/.test(vbtModule)
+        ? `/tally/${vbtModule}/update`
+        : `/tally/vbt/update`;
+      const response = await imsAxios.put(link, finalData);
+
+      const success =
+        response.success ||
+        /updated successfully/i.test(String(response.message ?? ""));
+      if (success) {
+        showToast(response.message, "success");
+        setIsValid(false);
+        setEditVbtDrawer(null);
+      } else if (response.message) {
+        showToast(response.message, "error");
+      }
+    } catch (error) {
+      showToast(error?.message || "Failed to update VBT", "error");
+    } finally {
       setLoading(false);
     }
   };
@@ -600,9 +626,7 @@ function VBT01Report({
   useEffect(() => {
     if (editVbtDrawer) {
       getEditVbtDetails(editVbtDrawer);
-      let editUrl = editVbtDrawer.split("/");
-      editUrl = editUrl[0];
-      getFreightGlOptions(editUrl.toLowerCase());
+      getFreightGlOptions(getApiUrl(editVbtDrawer, editVbtType));
       getGstGlOptions();
       Vbt01.setFields([
         {
@@ -801,6 +825,10 @@ const initialValues = {
   minId: "",
 };
 
-const getApiUrl = (vbtCode) => {
-  return vbtCode.split("/")[0].toLowerCase();
+
+const getApiUrl = (vbtCode, vbtType) => {
+  const prefix = vbtCode.split("/")[0].toLowerCase();
+  if (/^vbt\d+$/.test(prefix)) return prefix;
+  const type = String(vbtType ?? "").trim().toLowerCase();
+  return /^vbt\d+$/.test(type) ? type : prefix;
 };
