@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Col, Form, Row } from "antd";
-import { EyeFilled } from "@ant-design/icons";
+import { EditFilled, EyeFilled } from "@ant-design/icons";
 import useLoading from "../../../../hooks/useLoading";
 import MyAsyncSelect from "../../../../Components/MyAsyncSelect";
 import { imsAxios } from "../../../../axiosInterceptor";
@@ -29,6 +29,7 @@ const ProccessedMrRequest = () => {
     challanColumn,
     challanModal,
     pdfLoading,
+    setEditHsnFor,
   } = useTransferChallan(setRows, { source: "MR" });
 
   const getUser = async (search) => {
@@ -125,6 +126,15 @@ const ProccessedMrRequest = () => {
         onClick={() => {
           setShowDetails(row.requestId);
         }}
+      />,
+      // HSN codes belong to the challan, so it must be created first
+      <GridActionsCellItem
+        key="edit-hsn"
+        icon={<EditFilled />}
+        showInMenu
+        disabled={!row.challan_no}
+        label="Edit HSN"
+        onClick={() => setEditHsnFor(row.challan_no)}
       />,
   ];
 

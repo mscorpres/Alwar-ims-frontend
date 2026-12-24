@@ -1,10 +1,17 @@
 import { useState } from "react";
 import { Tag } from "antd";
+import {
+  CarFilled,
+  DownloadOutlined,
+  FileAddFilled,
+  PrinterFilled,
+} from "@ant-design/icons";
 import { GridActionsCellItem } from "@mui/x-data-grid";
 import { useNavigate } from "react-router-dom";
 import { imsAxios } from "../../../../axiosInterceptor";
 import { useToast } from "../../../../hooks/useToast.js";
 import ChallanDetailsModal from "./ChallanDetailsModal.jsx";
+import EditHsnModal from "./EditHsnModal.jsx";
 import { eWayBillPath, getLocationSite } from "./challanUtils.js";
 import { downloadChallan, printChallan } from "./ChallanActions.js";
 
@@ -15,12 +22,14 @@ import { downloadChallan, printChallan } from "./ChallanActions.js";
  *  source "MR" (Material Requisition Request): rows from /transaction/viewApprovalStatus
  *    { transaction, challan_direction, challan_eligible, challan_no, ewaybill_no, ewaybill_status }
  *
- * Returns { actionColumn, challanColumn, challanModal, pdfLoading }.
+ * Returns { actionColumn, challanColumn, challanModal, pdfLoading, setEditHsnFor }.
+ * setEditHsnFor(challan_no) opens the Edit HSN modal (rendered inside challanModal).
  */
 export default function useTransferChallan(setRows, { source = "TRANSFER" } = {}) {
   const { showToast } = useToast();
   const navigate = useNavigate();
   const [challanFor, setChallanFor] = useState(null);
+  const [editHsnFor, setEditHsnFor] = useState(null); // challan_no
   const [creating, setCreating] = useState(false);
   const [pdfLoading, setPdfLoading] = useState(false);
 
@@ -75,18 +84,21 @@ export default function useTransferChallan(setRows, { source = "TRANSFER" } = {}
         return [
           <GridActionsCellItem
             key="print"
+            icon={<PrinterFilled />}
             label="Print Challan"
             onClick={() => runPdf(printChallan, row.challan_no)}
             showInMenu
           />,
           <GridActionsCellItem
             key="download"
+            icon={<DownloadOutlined />}
             label="Download Challan"
             onClick={() => runPdf(downloadChallan, row.challan_no)}
             showInMenu
           />,
           <GridActionsCellItem
             key="eway"
+            icon={<CarFilled />}
             label={
               row.ewaybill_status === "GENERATED"
                 ? `E-Way Bill: ${row.ewaybill_no}`
@@ -101,6 +113,7 @@ export default function useTransferChallan(setRows, { source = "TRANSFER" } = {}
       return [
         <GridActionsCellItem
           key="create"
+          icon={<FileAddFilled />}
           label={row.challan_eligible ? "Create Challan" : "Challan not needed (same site)"}
           disabled={!row.challan_eligible}
           onClick={() => setChallanFor(row)}
@@ -128,21 +141,24 @@ export default function useTransferChallan(setRows, { source = "TRANSFER" } = {}
   };
 
   const challanModal = (
-    <ChallanDetailsModal
-      open={!!challanFor}
-      directions={
-        !challanFor
-          ? []
-          : challanFor.challan_direction
-            ? challanFor.challan_direction.split(", ")
-            : [`${getLocationSite(challanFor.out_location)} → ${getLocationSite(challanFor.in_location)}`]
-      }
-      transactionId={challanFor?.transaction}
-      loading={creating}
-      onCancel={() => setChallanFor(null)}
-      onSubmit={createChallan}
-    />
+    <>
+      <ChallanDetailsModal
+        open={!!challanFor}
+        directions={
+          !challanFor
+            ? []
+            : challanFor.challan_direction
+              ? challanFor.challan_direction.split(", ")
+              : [`${getLocationSite(challanFor.out_location)} → ${getLocationSite(challanFor.in_location)}`]
+        }
+        transactionId={challanFor?.transaction}
+        loading={creating}
+        onCancel={() => setChallanFor(null)}
+        onSubmit={createChallan}
+      />
+      <EditHsnModal challanNo={editHsnFor} onClose={() => setEditHsnFor(null)} />
+    </>
   );
 
-  return { actionColumn, challanColumn, challanModal, pdfLoading };
+  return { actionColumn, challanColumn, challanModal, pdfLoading, setEditHsnFor };
 }
