@@ -8,6 +8,8 @@ const GST_TYPE_OPTIONS = [
   { text: "Interstate", value: "I" },
 ];
 
+const toNumber = (value) => Number(String(value ?? 0).replace("%", "")) || 0;
+
 function arePropsEqual(prev, next) {
   return (
     prev.field.key === next.field.key &&
@@ -147,7 +149,7 @@ function SingleComponent({
     let amountAfterTaxs = amountWithFreight + taxAmount;
     let amountAfterTax = +Number(amountAfterTaxs).toFixed(2);
 
-    let tdsAmounts = +Number((tdsAssVals * updatedTdsPercentage) / 100);
+    let tdsAmounts = (toNumber(tdsAssVals) * toNumber(updatedTdsPercentage)) / 100;
     let tdsAmount = +Number(tdsAmounts).toFixed(2);
     tdsAmount = tds_key ? +Number(tdsAmount).toFixed(2) : 0;
 
@@ -681,6 +683,7 @@ function SingleComponent({
                 <Form.Item
                   label="Purchase G/L Code"
                   name={[field.name, "purchase_gl"]}
+                  rules={[{ required: true, message: "G/L Code is required" }]}
                 >
                   <MySelect options={glCodes} labelInValue />
                 </Form.Item>
@@ -706,6 +709,7 @@ function SingleComponent({
               <Form.Item
                 label="Services G/L Code"
                 name={[field.name, "purchase_gl"]}
+                rules={[{ required: true, message: "G/L Code is required" }]}
               >
                 <MySelect options={glCodes} labelInValue />
               </Form.Item>
@@ -715,6 +719,7 @@ function SingleComponent({
               <Form.Item
                 label="Jobwork  G/L Code"
                 name={[field.name, "purchase_gl"]}
+                rules={[{ required: true, message: "G/L Code is required" }]}
               >
                 <MySelect options={glCodes} labelInValue />
               </Form.Item>
