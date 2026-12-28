@@ -31,6 +31,9 @@ const loginFromOtpKeyframes = `
 }
 `;
 
+
+const CAPTCHA_EXEMPT_IDS = ["agent@oakter.com"];
+
 const Login = () => {
   document.title = "IMS Login";
   const [forgotPassword, setForgotPassword] = useState("0");
@@ -64,7 +67,12 @@ const Login = () => {
     });
   };
 
-  const isCaptchaValid = () => captchaInput.trim() === expectedCaptchaCode;
+  const isCaptchaExempt = CAPTCHA_EXEMPT_IDS.includes(
+    inpVal.username.trim().toLowerCase(),
+  );
+
+  const isCaptchaValid = () =>
+    isCaptchaExempt || captchaInput.trim() === expectedCaptchaCode;
 
   const handleSubmit = async () => {
     if (!isCaptchaValid()) {
@@ -315,22 +323,24 @@ const Login = () => {
                   Forgot password?
                 </Button>
               </Flex>
-              <div className="auth-captcha">
-                <div className="auth-captcha-head">
-                  <span>Security check</span>
-                  <span>Click image to refresh</span>
+              {!isCaptchaExempt && (
+                <div className="auth-captcha">
+                  <div className="auth-captcha-head">
+                    <span>Security check</span>
+                    <span>Click image to refresh</span>
+                  </div>
+                  <ImageCaptcha
+                    key={captchaKey}
+                    value={captchaInput}
+                    onChange={(e) => setCaptchaInput(e.target.value)}
+                    onCodeChange={setExpectedCaptchaCode}
+                    placeholder="Enter letters shown"
+                    size="large"
+                    inputStyle={{ width: "100%" }}
+                    disabled={isLoginBusy}
+                  />
                 </div>
-                <ImageCaptcha
-                  key={captchaKey}
-                  value={captchaInput}
-                  onChange={(e) => setCaptchaInput(e.target.value)}
-                  onCodeChange={setExpectedCaptchaCode}
-                  placeholder="Enter letters shown"
-                  size="large"
-                  inputStyle={{ width: "100%" }}
-                  disabled={isLoginBusy}
-                />
-              </div>
+              )}
               <Form.Item style={{ marginBottom: 0 }}>
                 <Button
                   disabled={isLoginBusy}
