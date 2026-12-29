@@ -418,10 +418,11 @@ const getLocationOptions = async () => {
 
 };
 
-const createMIN = async (values, showView) => {
+const createMIN = async (values, showView, attachment) => {
   const arr = values.components.filter((r) => r.qty > 0);
   const finalObj = {
     woid: showView.woId,
+    attachment,
     component: getValueInArray(arr, "componentKey"),
     qty: getValueInArray(arr, "qty"),
     rate: getValueInArray(arr, "rate"),

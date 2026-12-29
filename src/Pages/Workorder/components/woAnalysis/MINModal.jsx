@@ -6,7 +6,6 @@ import {
   Input,
   Modal,
   Row,
-  Space,
   Typography,
 } from "antd";
 import {
@@ -14,7 +13,7 @@ import {
   getWorkOrderDetails,
   getWorkOrderForMIN,
 } from "../api";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import MySelect from "../../../../Components/MySelect";
 import Loading from "../../../../Components/Loading";
 import WODetailsCard from "./WODetailsCard";
@@ -22,7 +21,9 @@ import SingleDatePicker from "../../../../Components/SingleDatePicker";
 import FormTable2 from "../../../../Components/FormTable2";
 import TaxDetails from "./TaxDetails";
 import ToolTipEllipses from "../../../../Components/ToolTipEllipses";
-import UploadDocs from "../../../Store/MaterialIn/MaterialInWithPO/UploadDocs";
+import FileUpload from "../../../../Components/FileUpload";
+import MyButton from "../../../../Components/MyButton";
+import { uploadMinInvoice } from "../../../../api/store/material-in";
 import NavFooter from "../../../../Components/NavFooter";
 import { imsAxios } from "../../../../axiosInterceptor";
 import { useToast } from "../../../../hooks/useToast.js";
@@ -36,7 +37,10 @@ const MINModal = ({ showView, setShowView, getRows }) => {
   const [minForm] = Form.useForm();
   const gstType = Form.useWatch("gstType", minForm);
   const components = Form.useWatch("components", minForm);
-  const [files, setFiles] = useState([]);
+  const [attachment, setAttachment] = useState("");
+  // changing the key remounts FileUpload, clearing its internal file list
+  const [uploadKey, setUploadKey] = useState(0);
+  const tableContainerRef = useRef(null);
   const [asyncOptions, setAsyncOptions] = useState([]);
   const [isValid, setIsValid] = useState(false);
   //
@@ -72,10 +76,14 @@ const MINModal = ({ showView, setShowView, getRows }) => {
       return;
     }
     setIsValid(false);
+    if (!attachment) {
+      showToast("Please upload a Document", "error");
+      return;
+    }
     Modal.confirm({
       title: "Submit MIN",
       content: "Are you sure you want to submit this MIN",
-      onOk: () => submitHandler(values, showView, gstType),
+      onOk: () => submitHandler(values),
       okText: "Submit",
     });
   };
@@ -90,41 +98,45 @@ const MINModal = ({ showView, setShowView, getRows }) => {
       return true;
     }
   };
-  const submitHandler = async (values, showView, gstType) => {
+  const submitHandler = async (values) => {
     setLoading("submit");
-    const formData = new FormData();
-    formData.append("files", files[0]);
-    console.log("files[0]", files[0]);
-    formData.append("woid", showView.woId);
-    formData.append("doc_name", "--");
-    formData.append("doc_date", values.docDate);
-    const data = await createMIN(values, showView, gstType);
-    if (formData && files[0]) {
-      const uploadwodoc = await imsAxios.post(
-        "/createwo/uploadAttachment",
-        formData
-      );
-      setFiles([]);
-      if (uploadwodoc.success) {
-        showToast(uploadwodoc.message, "success");
-
-        setLoading(false);
-        if (data.success) {
-          setShowView(false);
-          getRows();
-          minForm.resetFields();
-          setIsValid(false);
-        }
-      } else {
-        showToast(uploadwodoc.message, "error");
-        setLoading(false);
+    try {
+      const response = await createMIN(values, showView, attachment);
+      // createMIN shows the API message; keep the form open if it failed
+      if (response?.success) {
+        closeDrawer();
+        getRows();
       }
+    } catch (error) {
+      showToast(error?.message || "Something went wrong", "error");
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
-    setShowView(false);
-    getRows();
+  };
+
+  const handleUploadDocument = async (file) => {
+    const formData = new FormData();
+    formData.append("files", file);
+    const response = await uploadMinInvoice(formData);
+    if (!response?.success) {
+      throw new Error(response?.message || "Upload Document failed");
+    }
+    showToast(response.message || "Upload Document success", "success");
+    return response;
+  };
+
+  // Derived from the file list so removing or replacing a file also clears its url
+  const handleFilesChange = (items) => {
+    const uploaded = items.find((item) => item.status === "success");
+    setAttachment(uploaded?.response?.data ?? "");
+  };
+
+  const closeDrawer = () => {
     minForm.resetFields();
     setIsValid(false);
+    setAttachment("");
+    setUploadKey((key) => key + 1);
+    setShowView(false);
   };
   const getLocatonOptions = async (search) => {
     setLoading("select");
@@ -248,10 +260,7 @@ const MINModal = ({ showView, setShowView, getRows }) => {
     <Drawer
       title={`MIN | ${details?.woId ?? ""}`}
       placement="right"
-      onClose={() => {
-        setIsValid(false);
-        setShowView(false);
-      }}
+      onClose={closeDrawer}
       styles={{
         body: {
           padding: 5,
@@ -313,10 +322,21 @@ const MINModal = ({ showView, setShowView, getRows }) => {
                     <Input />
                   </Form.Item>
                   <Row justify="start">
-                    <Form.Item name="file">
-                      <UploadDocs setFiles={setFiles} files={files} />
-                    </Form.Item>
-                    <Space></Space>
+                    <FileUpload
+                      key={uploadKey}
+                      accept="image/*,.pdf"
+                      multiple={false}
+                      maxFileSize={5 * 1024 * 1024}
+                      title="Documents"
+                      getContainer={() => tableContainerRef.current}
+                      onUpload={handleUploadDocument}
+                      onChange={handleFilesChange}
+                    >
+                      <MyButton
+                        variant="upload"
+                        text={`Upload Document${attachment ? " (1)" : ""}`}
+                      />
+                    </FileUpload>
                   </Row>
                 </Card>
               </Col>
@@ -331,20 +351,27 @@ const MINModal = ({ showView, setShowView, getRows }) => {
             </Row>
           </Col>
           <Col span={20} style={{ height: "100%", overflow: "hidden" }}>
-            <FormTable2
-              removableRows={true}
-              allowFirstRowRemove={true}
-              nonRemovableColumns={1}
-              columns={[...componentsItems(gstType, isValid), locationColumn]}
-              listName="components"
-              watchKeys={["rate", "qty", "gstRate"]}
-              nonListWatchKeys={["gstType"]}
-              componentRequiredRef={["qty"]}
-              form={minForm}
-              calculation={calculation}
-              rules={listRules}
-              height="100%"
-            />
+            <div
+              ref={tableContainerRef}
+              style={{ height: "100%", overflow: "hidden", display: "flex" }}
+            >
+              <div style={{ flex: 1, minWidth: 0, height: "100%" }}>
+                <FormTable2
+                  removableRows={true}
+                  allowFirstRowRemove={true}
+                  nonRemovableColumns={1}
+                  columns={[...componentsItems(gstType, isValid), locationColumn]}
+                  listName="components"
+                  watchKeys={["rate", "qty", "gstRate"]}
+                  nonListWatchKeys={["gstType"]}
+                  componentRequiredRef={["qty"]}
+                  form={minForm}
+                  calculation={calculation}
+                  rules={listRules}
+                  height="100%"
+                />
+              </div>
+            </div>
             {/* </Card> */}
           </Col>
         </Row>
@@ -353,11 +380,7 @@ const MINModal = ({ showView, setShowView, getRows }) => {
         disabled={!validForSubmit()}
         loading={loading === "submit"}
         type="primary"
-        resetFunction={() => {
-          minForm.resetFields();
-          setIsValid(false);
-          setShowView(false);
-        }}
+        resetFunction={closeDrawer}
         submitFunction={validateHandler}
         nextLabel="Submit"
       />
