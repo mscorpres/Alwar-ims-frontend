@@ -37,7 +37,8 @@ const MINModal = ({ showView, setShowView, getRows }) => {
   const [minForm] = Form.useForm();
   const gstType = Form.useWatch("gstType", minForm);
   const components = Form.useWatch("components", minForm);
-  const [attachment, setAttachment] = useState("");
+  const [documents, setDocuments] = useState([]);
+  const lastUploadRef = useRef(null);
   // changing the key remounts FileUpload, clearing its internal file list
   const [uploadKey, setUploadKey] = useState(0);
   const tableContainerRef = useRef(null);
@@ -76,8 +77,12 @@ const MINModal = ({ showView, setShowView, getRows }) => {
       return;
     }
     setIsValid(false);
-    if (!attachment) {
+    if (!documents.length) {
       showToast("Please upload a Document", "error");
+      return;
+    }
+    if (documents.some((doc) => doc.status !== "success")) {
+      showToast("Please upload or remove the pending documents", "error");
       return;
     }
     Modal.confirm({
@@ -101,6 +106,7 @@ const MINModal = ({ showView, setShowView, getRows }) => {
   const submitHandler = async (values) => {
     setLoading("submit");
     try {
+      const attachment = await getAttachment();
       const response = await createMIN(values, showView, attachment);
       // createMIN shows the API message; keep the form open if it failed
       if (response?.success) {
@@ -114,27 +120,42 @@ const MINModal = ({ showView, setShowView, getRows }) => {
     }
   };
 
-  const handleUploadDocument = async (file) => {
+  const uploadDocuments = async (files) => {
     const formData = new FormData();
-    formData.append("files", file);
+    files.forEach((file) => formData.append("files", file));
     const response = await uploadMinInvoice(formData);
     if (!response?.success) {
       throw new Error(response?.message || "Upload Document failed");
     }
+    lastUploadRef.current = { files, attachment: response.data };
+    return response;
+  };
+
+  const handleUploadBatch = async (files) => {
+    const response = await uploadDocuments(files);
     showToast(response.message || "Upload Document success", "success");
     return response;
   };
 
-  // Derived from the file list so removing or replacing a file also clears its url
-  const handleFilesChange = (items) => {
-    const uploaded = items.find((item) => item.status === "success");
-    setAttachment(uploaded?.response?.data ?? "");
+  // One upload request returns one attachment value for all of its files. If the
+  // list no longer matches the last request (files added later, removed or
+  // replaced), send the current files again so the value covers exactly those.
+  const getAttachment = async () => {
+    const files = documents.map((doc) => doc.file);
+    const last = lastUploadRef.current;
+    const isCurrent =
+      last?.files.length === files.length &&
+      files.every((file) => last.files.includes(file));
+    if (isCurrent) return last.attachment;
+    const response = await uploadDocuments(files);
+    return response.data;
   };
 
   const closeDrawer = () => {
     minForm.resetFields();
     setIsValid(false);
-    setAttachment("");
+    setDocuments([]);
+    lastUploadRef.current = null;
     setUploadKey((key) => key + 1);
     setShowView(false);
   };
@@ -325,16 +346,20 @@ const MINModal = ({ showView, setShowView, getRows }) => {
                     <FileUpload
                       key={uploadKey}
                       accept="image/*,.pdf"
-                      multiple={false}
+                      multiple
+                      maxFiles={3}
                       maxFileSize={5 * 1024 * 1024}
                       title="Documents"
                       getContainer={() => tableContainerRef.current}
-                      onUpload={handleUploadDocument}
-                      onChange={handleFilesChange}
+                      onUpload={(file) => handleUploadBatch([file])}
+                      onUploadBatch={handleUploadBatch}
+                      onChange={setDocuments}
                     >
                       <MyButton
                         variant="upload"
-                        text={`Upload Document${attachment ? " (1)" : ""}`}
+                        text={`Upload Documents${
+                          documents.length ? ` (${documents.length})` : ""
+                        }`}
                       />
                     </FileUpload>
                   </Row>
