@@ -17,7 +17,9 @@ import NavFooter from "../../../../Components/NavFooter";
 import { imsAxios } from "../../../../axiosInterceptor";
 import MyButton from "../../../../Components/MyButton";
 import MyAsyncSelect from "../../../../Components/MyAsyncSelect";
-import {  InfoCircleOutlined } from "@ant-design/icons";
+import { InfoCircleOutlined } from "@ant-design/icons";
+import { IconButton } from "@mui/material";
+import { Delete } from "@mui/icons-material";
 import FormTable from "../../../../Components/FormTable.jsx";
 import Field from "../../../../Components/Field.jsx";
 
@@ -99,6 +101,25 @@ export default function ExecutePPR({ editPPR, setEditPPR }) {
     }
   };
   const columns = [
+    {
+      headerName: "Action",
+      width: 70,
+      field: "action",
+      fixed: "left",
+      align: "center",
+      // MUI button: index.css forces antd text buttons to white
+      renderCell: ({ row }) => (
+        <IconButton
+          size="small"
+          color="error"
+          aria-label="Delete"
+          title="Delete"
+          onClick={() => removeRow(row.id)}
+        >
+          <Delete fontSize="small" />
+        </IconButton>
+      ),
+    },
     {
       headerName: "Part Name",
       width: 350,
@@ -212,6 +233,9 @@ export default function ExecutePPR({ editPPR, setEditPPR }) {
  
     setTableData(arr);
   };
+  const removeRow = (id) => {
+    setTableData((prev) => prev.filter((row) => row.id !== id));
+  };
   const headerInputhandler = (name, value) => {
     let obj = headerData;
     obj = { ...obj, [name]: value };
@@ -234,6 +258,10 @@ export default function ExecutePPR({ editPPR, setEditPPR }) {
     arr = arr.reduce((r, c) => {
       return [...r, ...c];
     });
+    if (!arr.length) {
+      showToast("Please keep at least one component to execute", "error");
+      return;
+    }
     // console.log("header", headerData);
 
     const finalObj = {
