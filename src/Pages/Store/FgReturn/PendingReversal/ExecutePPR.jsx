@@ -140,6 +140,12 @@ export default function ExecutePPR({ editPPR, setEditPPR }) {
       ),
     },
     {
+      headerName: "Rate",
+      flex: 1,
+      field: "rate",
+      renderCell: ({ row }) => <span>{row.rate ?? "--"}</span>,
+    },
+    {
       headerName: "In Qty",
       flex: 1,
       field: "annuaCons",
@@ -239,6 +245,7 @@ export default function ExecutePPR({ editPPR, setEditPPR }) {
       comment: headerData.remark,
       component: arr.map((row) => row.key),
       comp_qty: arr.map((row) => row.actQty),
+      rate: arr.map((row) => row.rate ?? ""),
       remark: arr.map((row) => row.rem),
     };
 
